@@ -3,14 +3,34 @@
 - [x] Move NWS weather fetching to the server and allow-list `api.weather.gov` in `devvit.json` (replaced the Vite dev proxy)
 - [ ] Get Reddit's approval for the `api.weather.gov` fetch domain
 - [ ] Pick the first 20 cities and their NWS station IDs
-- [ ] Fetch observed highs (actuals) for settling calls
-- [ ] Daily Scheduler job: settle yesterday, fetch forecasts, create today's post
+- [x] Daily Scheduler job (hourly, `server/core/daily.ts`): build and freeze the day's questions, create the day's post once; `onAppInstall` runs it too
+- [x] Settle each game day from the NWS Daily Climate Report in the daily job; real scored calls and crowd accuracy on Results and Today's banner
+- [x] Season points (calendar month), streak (days played in a row), subreddit leaderboard rank and players today from real data
+- [x] Leaderboard screen: this month's top 25 for your subreddit, plus your row (`GET /api/leaderboard`)
+- [ ] All Reddit tab on the leaderboard (the `board:{month}` data exists; meaningful once global Redis is on)
+- [ ] Subreddit-vs-subreddit rank in Today's footer (needs global Redis)
+- [x] Each post knows its own game day (`postData.gameDate`): an old daily post shows "This was Friday's game" with a button to today's post
+- [x] An old post shows its own results once its day settles (or what happened, if you didn't play), and when it settles before then
+- [ ] Pin (sticky) the day's post and unpin yesterday's
 - [x] Shared domain types (`src/shared/types.ts`) and scoring/format/chart-geometry helpers with tests
 - [x] Unstyled, prop-driven component library (`src/client/components/`) from the design canvas
 - [x] Today's calls screen (`src/client/screens/TodayScreen.tsx`) on sample data in the `TodayResponse` shape
-- [ ] Question, Call locked and Result card screens, plus navigation between them
-- [ ] Replace the sample data in `game.tsx` with `GET /api/today` (also drops the counter routes and the frozen sample clock)
+- [x] Question screen (`QuestionScreen`) with crowd chart, crowd toggle and call buttons; navigation from Today and back
+- [x] Call locked screen (`LockedScreen`): shown after a call and whenever you open a question you've called; Next goes to the next uncalled question
+- [x] Post the share message as a comment on the thread, as the player (`POST /api/share`); one share per call
+- [ ] Remember a shared call across reloads (the button only learns it was shared when tapped again)
+- [ ] "1 calls" on the Locked screen's crowd header should read "1 call"
+- [x] Results screen (`ResultsScreen`, `ResultsResponse`): opens from Today's results banner; featured call with its chart, the other calls, crowd accuracy, back to Today
+- [x] `GET /api/today` (serves the sample data from `src/shared/sampleData.ts`); `game.tsx` fetches it with loading and retry states; starter counter routes removed
+- [x] `GET /api/question/:id` (404 for an unknown id) and `GET /api/results`; every screen now loads through `useRemote` with loading and retry states
+- [x] Real dates: the server re-dates the sample data around the current day (`server/core/sampleDay.ts`, Eastern time via `shared/time.ts`); the Today countdown runs on the real clock (`useNow`) and shows the shared midnight-Eastern lock in the reader's own time
+- [x] `POST /api/call`: calls saved per player in Redis (one per question, priced by the server); crowd counts per subreddit and all of Reddit move the live crowd %
+- [x] Daily questions from the live NWS forecast (`server/core/questions.ts`), built on the first request of the game day and frozen in global Redis
+- [x] Start each real question's crowd from the forecast, and draw its trend from crowd snapshots saved with each call (15-minute buckets)
+- [ ] Ask Reddit to enable global Redis for the app, then pass `redis.global` in `server/index.ts` (All Reddit, one call per player across subreddits, cross-subreddit ranks)
+- [ ] Real call dots on the question chart, real players-today count and subreddit rank
 - [ ] Core loop: daily questions, calls and scoring in Redis
-- [ ] Style the components (last step)
+- [x] Styling foundation: design tokens and bundled fonts in `src/client/index.css`
+- [x] Style the components (CategoryBadge; Today header area: SignedPoints, PointsTotal, StreakBadge, GameHeader, ResultsTeaser, SectionHeader, Countdown; Today cards and footer: SideButton, Sparkline, QuestionCard, StatsFooter, TodayScreen layout; Question screen: BackNav, QuestionHeader, SegmentedControl, CrowdPanel, CrowdChart, ChartLegend, CallButton, QuestionScreen layout; Locked and Result: LockConfirmation, PayoutTiles, StatTile, ShareCallCard, PrimaryAction, ResultHero, FeaturedResult, QuestionResultRow, CrowdComparison, chart "you" marker and outcome band)
 - [ ] Remove the temporary component preview (`preview.html`, `preview.tsx`, `preview/`, its devvit.json entrypoint and the splash button)
 - [ ] Rewrite README.md to describe the game and how to play (required for submission)
