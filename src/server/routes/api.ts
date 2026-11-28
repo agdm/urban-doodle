@@ -27,6 +27,7 @@ import { resultsDate } from '../core/settle.ts';
 import { getLeaderboard, getStats } from '../core/season.ts';
 import {
   claimShare,
+  getSharedQuestionIds,
   recordShare,
   releaseShare,
   shareText,
@@ -120,6 +121,9 @@ export const createApi = ({
       getStats(store, who, at),
     ]);
     const { type, date, weatherDate, closesAt, questions, calls } = day.today;
+    const shared = who.userId
+      ? await getSharedQuestionIds(store, date, who.userId)
+      : [];
     return c.json<TodayResponse>({
       type,
       date,
@@ -127,6 +131,7 @@ export const createApi = ({
       closesAt,
       questions,
       calls,
+      shared,
       stats,
       yesterday,
       playersToday: await countPlayers(store, date),

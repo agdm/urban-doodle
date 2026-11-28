@@ -23,6 +23,16 @@ export const shareText = (message: string, question: Question, call: Call) =>
     call.side
   )} at ${call.price})`;
 
+// Question ids the player has shared today (not ones still being posted).
+export const getSharedQuestionIds = async (
+  store: Store,
+  date: string,
+  userId: string
+): Promise<string[]> =>
+  Object.entries(await store.hGetAll(sharesKey(date, userId)))
+    .filter(([, commentId]) => commentId !== 'pending')
+    .map(([questionId]) => questionId);
+
 export const getShare = (
   store: Store,
   date: string,

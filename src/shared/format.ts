@@ -23,6 +23,10 @@ export const signOf = (n: number): Sign => {
 
 export const formatCount = (n: number): string => n.toLocaleString('en-US');
 
+// "1 call", "418 calls".
+export const formatCalls = (n: number): string =>
+  `${formatCount(n)} ${n === 1 ? 'call' : 'calls'}`;
+
 const UNIT_SUFFIX: Record<Unit, string> = {
   F: '°F',
   in: ' in',

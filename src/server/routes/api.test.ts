@@ -500,12 +500,17 @@ test('POST /share posts your message and your real call as a comment, once', asy
     400
   );
 
-  // A failed post can be tried again.
+  const before: TodayResponse = await (await api.request('/today')).json();
+  assert.deepEqual(before.shared, []);
+
+  // A failed post can be tried again, and isn't listed as shared.
   failNext = true;
   assert.equal(
     (await share({ questionId: 'q-nyc', message: 'Under all day' })).status,
     502
   );
+  const afterFail: TodayResponse = await (await api.request('/today')).json();
+  assert.deepEqual(afterFail.shared, []);
   const res = await share({ questionId: 'q-nyc', message: '  Under all day ' });
   assert.equal(res.status, 200);
   const body: ShareResponse = await res.json();
@@ -517,6 +522,10 @@ test('POST /share posts your message and your real call as a comment, once', asy
       text: "Under all day\n\n^(My Highball call: Will New York's high be over 52.5°F? Under at 38)",
     },
   ]);
+
+  // Today remembers it, so the share box opens as posted after a reload.
+  const today: TodayResponse = await (await api.request('/today')).json();
+  assert.deepEqual(today.shared, ['q-nyc']);
 
   // One share per call.
   assert.equal(

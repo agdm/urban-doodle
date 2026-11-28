@@ -63,6 +63,7 @@ type QuestionViewProps = {
   onBack: () => void;
   onOpen: (questionId: string) => void;
   onCall: (questionId: string, side: Side, yesPct: number) => void;
+  onShared: (questionId: string) => void;
 };
 
 const QuestionView = ({
@@ -71,6 +72,7 @@ const QuestionView = ({
   onBack,
   onOpen,
   onCall,
+  onShared,
 }: QuestionViewProps) => {
   const { remote, retry } = useRemote(questionId, fetchQuestion);
   if (remote.status !== 'ready') return pending(remote, 'this question', retry);
@@ -109,8 +111,10 @@ const QuestionView = ({
       }
       onBack={onBack}
       onNext={() => (next ? onOpen(next.question.id) : onBack())}
+      shared={today.shared.includes(questionId)}
       onShare={async (message) => {
         const result = await postShare(questionId, message);
+        if (result.ok || result.alreadyShared) onShared(questionId);
         if (result.ok) {
           showToast('Comment posted');
           return true;
@@ -218,6 +222,8 @@ export const App = () => {
   // Calls made since Today loaded. Each shows at once and is swapped for the
   // server's copy (which sets the price) when POST /api/call answers.
   const [localCalls, setLocalCalls] = useState<Call[]>([]);
+  // Calls shared since Today loaded, so reopening them shows the comment posted.
+  const [localShared, setLocalShared] = useState<string[]>([]);
   const [view, setView] = useState<View>({ screen: 'today' });
   // An earlier day's post opens on a notice until the player chooses to stay.
   const [stayHere, setStayHere] = useState(false);
@@ -234,6 +240,7 @@ export const App = () => {
 
   const today = {
     ...remote.data,
+    shared: [...remote.data.shared, ...localShared],
     calls: [
       ...remote.data.calls,
       ...localCalls.filter(
@@ -286,6 +293,7 @@ export const App = () => {
         onBack={goToday}
         onOpen={openQuestion}
         onCall={makeCall}
+        onShared={(id) => setLocalShared((prev) => [...prev, id])}
       />
     );
   }

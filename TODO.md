@@ -18,8 +18,8 @@
 - [x] Question screen (`QuestionScreen`) with crowd chart, crowd toggle and call buttons; navigation from Today and back
 - [x] Call locked screen (`LockedScreen`): shown after a call and whenever you open a question you've called; Next goes to the next uncalled question
 - [x] Post the share message as a comment on the thread, as the player (`POST /api/share`); one share per call
-- [ ] Remember a shared call across reloads (the button only learns it was shared when tapped again)
-- [ ] "1 calls" on the Locked screen's crowd header should read "1 call"
+- [x] Remember a shared call across reloads (`TodayResponse.shared`)
+- [x] "1 call" instead of "1 calls" on the Locked and Question screens (`formatCalls`)
 - [x] Results screen (`ResultsScreen`, `ResultsResponse`): opens from Today's results banner; featured call with its chart, the other calls, crowd accuracy, back to Today
 - [x] `GET /api/today` (serves the sample data from `src/shared/sampleData.ts`); `game.tsx` fetches it with loading and retry states; starter counter routes removed
 - [x] `GET /api/question/:id` (404 for an unknown id) and `GET /api/results`; every screen now loads through `useRemote` with loading and retry states

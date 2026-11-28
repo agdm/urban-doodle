@@ -32,6 +32,8 @@ export type TodayResponse = {
   closesAt: string;
   questions: TodayQuestion[];
   calls: Call[];
+  // Question ids of today's calls the viewer has shared as comments.
+  shared: string[];
   stats: PlayerStats;
   yesterday: ScoredCall[];
   playersToday: number;

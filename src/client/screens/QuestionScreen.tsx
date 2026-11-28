@@ -2,7 +2,7 @@ import './QuestionScreen.css';
 import { useState } from 'react';
 import type { QuestionResponse } from '../../shared/api';
 import { hourlyTicks, rangeOf } from '../../shared/chartGeometry';
-import { formatCount, formatHourShort, formatScope } from '../../shared/format';
+import { formatCalls, formatHourShort, formatScope } from '../../shared/format';
 import {
   crowdStance,
   leaningSide,
@@ -119,10 +119,7 @@ export const QuestionScreen = ({
             showLatest
           />
         ) : null}
-        <ChartLegend
-          items={legend}
-          trailing={`${formatCount(shown.callCount)} calls`}
-        />
+        <ChartLegend items={legend} trailing={formatCalls(shown.callCount)} />
       </CrowdPanel>
       <section data-part="calls">
         <SectionHeader title="Make your call" />

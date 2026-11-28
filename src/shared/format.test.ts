@@ -18,6 +18,7 @@ import {
   formatWeatherDate,
   formatWeekday,
   formatSeason,
+  formatCalls,
 } from './format.ts';
 import type { Question } from './types.ts';
 
@@ -116,4 +117,10 @@ test('formatClockTime shows the lock in the reader\'s zone', () => {
 test('formatSeason names the month', () => {
   assert.equal(formatSeason('2026-11'), 'November');
   assert.equal(formatSeason('2027-01'), 'January');
+});
+
+test('formatCalls says call for one and calls otherwise', () => {
+  assert.equal(formatCalls(0), '0 calls');
+  assert.equal(formatCalls(1), '1 call');
+  assert.equal(formatCalls(2184), '2,184 calls');
 });

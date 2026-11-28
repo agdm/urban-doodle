@@ -151,6 +151,7 @@ export const todaySample: TodayResponse = {
     trend: crowdByQuestion[question.id]?.trend ?? [],
   })),
   calls: [],
+  shared: [],
   stats: playerStats,
   yesterday: yesterdayResults,
   playersToday: 2184,

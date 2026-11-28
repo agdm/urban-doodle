@@ -3,8 +3,8 @@ import { useState } from 'react';
 import type { QuestionResponse } from '../../shared/api';
 import { rangeOf } from '../../shared/chartGeometry';
 import {
+  formatCalls,
   formatChoice,
-  formatCount,
   formatScope,
   formatSettles,
 } from '../../shared/format';
@@ -27,6 +27,8 @@ export type LockedScreenProps = {
   nextLabel: string;
   onBack: () => void;
   onNext: () => void;
+  // Whether this call was already shared, so the box starts as posted.
+  shared?: boolean;
   // Resolves to whether the call is now shared (posted, or posted before).
   onShare: (message: string) => Promise<boolean>;
 };
@@ -39,6 +41,7 @@ export const LockedScreen = ({
   onBack,
   onNext,
   onShare,
+  shared = false,
 }: LockedScreenProps) => {
   const { question, subreddit } = detail;
   const choice = formatChoice(question, call.side);
@@ -46,7 +49,7 @@ export const LockedScreen = ({
     `I'm taking ${choice} in ${question.city.name}.`
   );
   const [shareStatus, setShareStatus] = useState<'idle' | 'sharing' | 'shared'>(
-    'idle'
+    shared ? 'shared' : 'idle'
   );
   const share = () => {
     setShareStatus('sharing');
@@ -83,7 +86,7 @@ export const LockedScreen = ({
             <span>
               {formatScope(subreddit.scope)} - % calling {yesLabel}
             </span>
-            <span>{formatCount(subreddit.callCount)} calls</span>
+            <span>{formatCalls(subreddit.callCount)}</span>
           </header>
           <CrowdChart
             ariaLabel={`Crowd at ${detail.yesPct} percent ${yesLabel}; your ${sideLabel(question.kind, call.side)} call is marked`}
