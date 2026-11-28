@@ -118,19 +118,19 @@ export const yesterdayResults: ScoredCall[] = [
     question: hometownQuestion,
     call: { questionId: 'q-nyc', side: 'no', price: 38, at: '2026-11-12T20:00:00Z' },
     settlement: { questionId: 'q-nyc', actual: { value: 50, unit: 'F' }, winningSide: 'no', settledAt: '2026-11-13T12:00:00Z' },
-    points: 62,
+    points: 67,
   },
   {
     question: seattleQuestion,
     call: { questionId: 'q-sea', side: 'yes', price: 71, at: '2026-11-12T20:00:00Z' },
     settlement: { questionId: 'q-sea', actual: { value: 0.31, unit: 'in' }, winningSide: 'yes', settledAt: '2026-11-13T12:00:00Z' },
-    points: 29,
+    points: 34,
   },
   {
     question: sanDiegoQuestion,
     call: { questionId: 'q-san', side: 'yes', price: 47, at: '2026-11-12T20:00:00Z' },
     settlement: { questionId: 'q-san', actual: { value: 66, unit: 'F' }, winningSide: 'no', settledAt: '2026-11-13T12:00:00Z' },
-    points: -47,
+    points: -42,
   },
 ];
 
@@ -190,4 +190,5 @@ export const resultsSample: ResultsResponse = {
   stats: { ...playerStats, streakDays: 6 },
   accuracy,
   sharpest: { scope: { kind: 'subreddit', name: 'Seattle' }, correct: 3, total: 3 },
+  outcomes: yesterdayResults.map(({ question, settlement }) => ({ question, settlement })),
 };

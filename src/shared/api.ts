@@ -9,6 +9,8 @@ import type {
   Question,
   Rank,
   ScoredCall,
+  Settlement,
+  Side,
 } from './types.ts';
 
 export type ErrorResponse = {
@@ -34,6 +36,47 @@ export type TodayResponse = {
   yesterday: ScoredCall[];
   playersToday: number;
   subRank?: Rank;
+  // Set when this post was made for an earlier game day (a dated daily post
+  // opened after midnight Eastern). The rest of the response is still today's.
+  pastPost?: PastPost;
+};
+
+export type PastPost = {
+  // The post's own game day and the day its calls were about, YYYY-MM-DD.
+  date: string;
+  weatherDate: string;
+  // When its calls settle, and whether that's passed; once it has, its results
+  // come from GET /api/results?date={date}.
+  settlesAt: string;
+  settled: boolean;
+  // Today's daily post in this subreddit, once the daily job has made it.
+  todayPostId?: string;
+};
+
+// POST /api/call. The server sets the price from the live crowd.
+export type CallRequest = {
+  questionId: string;
+  side: Side;
+};
+
+// POST /api/share: posts the player's message about their call as a comment
+// on the post, as them. One share per call.
+export type ShareRequest = {
+  questionId: string;
+  message: string;
+};
+
+export type ShareResponse = {
+  type: 'share';
+  commentId: string;
+};
+
+export const SHARE_MAX_LENGTH = 500;
+
+// The stored call: the new one, or the one already made on that question.
+export type CallResponse = {
+  type: 'call';
+  call: Call;
 };
 
 export type QuestionResponse = {
@@ -59,4 +102,32 @@ export type ResultsResponse = {
   accuracy: AccuracyEntry[];
   // The subreddit crowd that got the most questions right.
   sharpest?: { scope: CrowdScope; correct: number; total: number };
+  // Every settled question of the day, called or not.
+  outcomes: Outcome[];
+};
+
+export type Outcome = {
+  question: Question;
+  settlement: Settlement;
+};
+
+// GET /api/leaderboard: this month's season board for the viewer's subreddit.
+export type LeaderboardEntry = {
+  position: number;
+  // Reddit username, without the u/.
+  name: string;
+  points: number;
+  you: boolean;
+};
+
+export type LeaderboardResponse = {
+  type: 'leaderboard';
+  // The season, YYYY-MM.
+  season: string;
+  scope: CrowdScope;
+  // Everyone on the board.
+  players: number;
+  top: LeaderboardEntry[];
+  // The viewer's row when they're on the board but outside `top`.
+  you?: LeaderboardEntry;
 };
