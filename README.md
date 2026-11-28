@@ -1,61 +1,239 @@
-# highball-daily
+# Highball
 
-A starter to build web applications on Reddit's developer platform
+A daily weather-call game that runs inside a Reddit post. Each day there are three questions about tomorrow's weather, built from the live National Weather Service forecast. You call each one before midnight, and the day after the weather the official record settles them. Calls against the crowd pay more.
 
-- [Devvit](https://developers.reddit.com/): A way to build and deploy immersive games on Reddit
-- [Vite](https://vite.dev/): For compiling the webView
-- [React](https://react.dev/): For UI
-- [Hono](https://hono.dev/): For backend logic
-- [Tailwind](https://tailwindcss.com/): For styles
-- [TypeScript](https://www.typescriptlang.org/): For type safety
+Built on [Devvit Web](https://developers.reddit.com/) with React, Hono, Tailwind and TypeScript.
 
-## Getting Started
+## How to play
 
-> Make sure you have Node 22 downloaded on your machine before running!
+1. **Open today's post.** The daily post (for example "Highball for Sat, Nov 28: make your calls on Sunday's weather") shows three questions:
+   - **Hometown:** "Will New York's high be over 54.5°F?"
+   - **Rain:** "Will Seattle get measurable rain on Sunday (midnight to midnight)?"
+   - **Steady:** "Will San Diego's high be over 73.5°F?"
+2. **Make your calls.** Tap Over/Under or Yes/No on each card, or open a question to see the crowd chart first. One call per question, and it's locked once made.
+3. **Share it if you like.** On the Call locked screen, **Comment my call** posts your message as a comment on the post.
+4. **Come back for results.** Calls settle at 7am Eastern the morning after the weather. Today's results banner and the Results screen show how you and the crowds did.
 
-1. Run `npm create devvit@latest --template=react`
-2. Go through the installation wizard. You will need to create a Reddit account and connect it to Reddit developers
-3. Copy the command on the success page into your terminal
+### Scoring
 
-## Commands
+Your **price** is the crowd's % on your side at the moment you call, from 1 to 99.
 
-- `npm run dev`: Starts a development server where you can develop your application live on Reddit.
-- `npm run build`: Builds your client and server projects
-- `npm run deploy`: Uploads a new version of your app
-- `npm run launch`: Publishes your app for review
-- `npm run login`: Logs your CLI into Reddit
-- `npm run test:types`: Type checks the client, server and shared code
-- `npm run lint`: Lints `src/`
-- `npm run test:unit`: Runs `src/**/*.test.ts` with Node's test runner
+| Outcome | Points |
+| --- | --- |
+| Your side wins | 100 − price + 5 |
+| Your side loses | −(price − 5) |
+
+Every call earns a **+5 bonus** win or lose, so a player who keeps pace with the crowd drifts up instead of hovering around zero.
+
+**Example:** the crowd is 62% Over. Taking Under costs 38: it wins **+67** or loses **−33**. Taking Over costs 62: it wins **+43** or loses **−57**.
+
+### Seasons, streaks and the leaderboard
+
+- **Season:** a calendar month. Points reset on the 1st, and each day counts toward the month it was played, even when it settles on the 1st of the next month.
+- **Streak:** game days played in a row. Any call counts, and a bad weather day doesn't break it.
+- **Leaderboard:** tap **Leaderboard** on Today for this month's top 25 in your subreddit. Your own row is added after a gap when you're further down.
+
+### The daily schedule
+
+Everything runs on US Eastern time. Everyone shares one lock, and the Today screen shows it on your own clock ("Locks at 9pm" in Seattle).
+
+| When (Eastern) | What happens |
+| --- | --- |
+| 12:05am, game day | The new daily post goes up and today's questions are built from the forecast. Calls open. |
+| Midnight, end of game day | Calls lock. The weather day begins. |
+| 7am, the day after the weather | Calls settle from the official record. Results and season points update. |
+
+### Old posts
+
+Each daily post remembers its own game day. Opening an earlier day's post shows "This was Friday's game" with a button to today's post. Before that day settles, the post says when it will. Once it has, it shows that day's results, or a short "What happened" list if you didn't play. You can also stay and make today's calls from an old post.
+
+## Development
+
+### Setup
+
+1. Install **Node 24** (`.nvmrc` pins 24.18.0; `package.json` requires 24 or later).
+2. `npm install`
+3. `npm run login` to connect the Devvit CLI to your Reddit account.
+4. `npm run dev` to build in watch mode and run the app live on the dev subreddit, [r/highball_daily_dev](https://www.reddit.com/r/highball_daily_dev).
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Playtest live on the dev subreddit, rebuilding on change |
+| `npm run build` | Build the client and server into `dist/` |
+| `npm run test:types` | Type-check client, server and shared code |
+| `npm run lint` | ESLint over `src/` |
+| `npm run test:unit` | Run `src/**/*.test.ts` with Node's test runner |
+| `npm run deploy` | Type-check, lint, then upload a new version |
+| `npm run launch` | Deploy, then publish the app for review |
+| `npm run login` | Log the Devvit CLI into Reddit |
+
+CI runs type checks, lint, unit tests and the build on every push and pull request to `main`.
+
+### Project layout
+
+```text
+src/
+  client/            React app shown in the post
+    game.tsx         the expanded game view and its navigation
+    splash.tsx       the light inline view in the feed
+    screens/         Today, Question, Call locked, Results, Leaderboard, past post
+    components/      prop-driven building blocks, each with its own .css
+  server/
+    index.ts         Hono server: /api/* for the client, /internal/* for Devvit
+    stores.ts        the one place that picks the Redis keyspaces
+    routes/          api.ts, scheduler.ts, triggers.ts, menu.ts, forms.ts
+    core/            game logic: questions, calls, settlement, seasons, daily job
+  shared/            types, scoring rules, formatting and time helpers
+devvit.json          app manifest: entrypoints, permissions, scheduler, triggers
+```
+
+## How it works
+
+### Questions
+
+Each game day's questions are built once from the NWS forecast for tomorrow, then frozen in Redis (`questions:{date}`) so the line doesn't move when NWS updates its forecast. The daily job builds them just after midnight; the first player request builds them if the job hasn't yet.
+
+- **Cities** are listed in `SLOTS` in `src/server/core/questions.ts`. Each city is forecast at the weather station that settles it.
+
+  | City | Station | Question |
+  | --- | --- | --- |
+  | New York | KNYC, Central Park | High temperature |
+  | Seattle | KSEA, Seattle-Tacoma airport | Measurable rain |
+  | San Diego | KSAN, Lindbergh Field | High temperature |
+
+- **High lines** sit half a degree under the forecast high, so there's never a push. The forecast high is NWS's daytime high, raised if the hourly forecast has a warmer hour anywhere in the day, for example on a mild night before a front (`dayHigh`).
+- **Rain** covers the whole date, midnight to midnight. Its chance combines the daytime forecast block with half of each overnight block (`dayRainChance`).
+- **If NWS fails** for a city, nothing is saved and the next request tries again. In the meantime that city shows its sample question.
+
+### Calls and crowds
+
+- **One call per player per question per game day.** The server sets the price from the live crowd, and a second call on the same question keeps the first.
+- **The crowd** starts from the forecast: the rain chance for a rain question, 55% Over for a high line. It's kept within 5–95%. The starting % counts as 10 calls, so the first few calls nudge it rather than swing it.
+- **Two crowds per question:** your subreddit's, and All Reddit.
+- **Trend lines:** each call saves the crowd's new % in a 15-minute bucket, so the chart runs from the start, through each snapshot, to now.
+- **In the client,** a call shows at once and is replaced by the server's copy. If saving fails, it's removed and a toast says so.
+
+### Settlement
+
+Questions settle from the **NWS Daily Climate Report** (`src/server/core/climate.ts`), the official record of each station's high and rainfall for a date.
+
+- **Only the final report counts.** Stations also publish a preliminary report around 5pm, which is ignored. A trace of rain counts as 0, since it isn't measurable.
+- **The report's day** is midnight to midnight local standard time, so 1am to 1am during daylight saving. Highs and rain chances use the same window.
+- **Timing:** a game day settles at 7am Eastern two days after it started, once each final report is out. A question still waiting for its report is retried every hour.
+- **Catching up:** the job retries every unsettled game day from the past week (`SETTLE_WINDOW_DAYS`). NWS keeps only about a week of reports, so a day that leaves the window unsettled is logged as a warning ("leaves the settle window") and its calls stay unscored.
+- **Scoring** happens when results are read (`src/server/core/results.ts`), from the player's stored calls. Results also show how you, your subreddit's crowd and All Reddit did. A crowd counts as right when it leaned to the winning side at lock.
+
+### Seasons and the leaderboard
+
+Once all of a game day's questions have settled, the daily job adds each player's points for that day to their season (`src/server/core/season.ts`). It sets each month's leaderboards to the recomputed total, so scoring a day twice changes nothing. Usernames are saved with each call, so the leaderboard needs no Reddit lookups.
+
+### The daily job
+
+A scheduled task runs at five past every hour, UTC (`scheduler.tasks.daily` in `devvit.json`, `runDaily` in `src/server/core/daily.ts`). Each run:
+
+1. Settles any game day from the past week that isn't settled yet, and adds settled days to seasons.
+2. Builds and freezes the current game day's questions if they aren't saved yet.
+3. Creates the day's post once, stamped with its game day (`postData.gameDate`), and saves its id.
+
+Every step is skipped once done, so extra runs are harmless, and a run that hits an NWS or Reddit error is retried an hour later. The post goes up even if NWS is down. Installing the app runs the same job, so a new subreddit gets today's post right away. The **Create a new post** mod menu item still makes an extra, undated post on demand.
+
+### Sharing
+
+**Comment my call** sends `POST /api/share`, which posts a comment as the player (`reddit.submitComment` with `runAs: 'USER'`). The comment is the player's message plus one line the server builds from their saved call, so the call it names is always the real one:
+
+> Front's coming in early. Taking the Under.
+>
+> ^(My Highball call: Will New York's high be over 54.5°F? Under at 45)
+
+Messages are 1–500 characters. Each call can be shared once, and a failed post can be retried. Today's response lists the calls you've shared, so the box stays "Comment posted" after a reload.
+
+## API
+
+| Endpoint | What it returns or does |
+| --- | --- |
+| `GET /api/today` | Today's questions, crowds, your calls (and which you've shared), your season stats and yesterday's results. For an old post, also `pastPost`. |
+| `GET /api/question/:id` | One question with both crowds and their trend lines |
+| `GET /api/results` | Your results for the latest settled day; `?date=YYYY-MM-DD` for an earlier one |
+| `GET /api/leaderboard` | This month's top 25 for your subreddit, plus your row |
+| `POST /api/call` | Saves a call: `{ questionId, side }` |
+| `POST /api/share` | Posts your call as a comment: `{ questionId, message }` |
+
+Request and response types live in `src/shared/api.ts`. Devvit calls `/internal/*` routes for the scheduler, the install trigger, the mod menu and forms; each must match an entry in `devvit.json`.
+
+## Data
+
+All storage is Redis, behind a small `Store` type (`src/server/core/store.ts`). Tests use in-memory stores.
+
+### Two keyspaces
+
+`src/server/stores.ts` is the only file that imports Redis:
+
+| Store | Holds | Should live in |
+| --- | --- | --- |
+| `gameStore` | Questions, calls, crowds, trends, settlements, players, points, leaderboards | Global Redis, shared by every subreddit |
+| `installStore` | Each day's post id | Per subreddit, since each has its own post |
+
+Both use the per-subreddit `redis` for now, so All Reddit counts only the current subreddit's players. Devvit rejects global Redis for this app until Reddit enables it ("global redis is not supported on this app"). After that, change `gameStore` to `redis.global` in `stores.ts`. Two things change then:
+
+- Every subreddit's hourly job will also settle and score the shared days. That's safe, since finished work is skipped, but it repeats work.
+- Data saved per subreddit before the switch won't carry over, so start fresh.
+
+### Keys
+
+| Key | Type | Contents |
+| --- | --- | --- |
+| `questions:{date}` | string | The game day's frozen questions |
+| `calls:{date}:{userId}` | hash | questionId → call |
+| `crowd:{date}:{questionId}:{all\|r/sub}` | hash | yes / no counts |
+| `trend:{date}:{questionId}:{scope}` | hash | 15-minute bucket → yes % |
+| `players:{date}` | hash | userId → subreddit played from |
+| `days:{userId}` | hash | Game days played, for the streak |
+| `names` | hash | userId → username |
+| `settlements:{date}` | hash | questionId → outcome |
+| `points:{userId}` | hash | Game day → points |
+| `board:{YYYY-MM}` | sorted set | All Reddit season totals |
+| `board:{YYYY-MM}:r/{sub}` | sorted set | Season totals for one subreddit |
+| `scored:{date}` | string | Set once a day's players are scored |
+| `shares:{date}:{userId}` | hash | questionId → comment id |
+| `post:{date}` | string | The day's post id (install store) |
+
+`{date}` is the game day, `YYYY-MM-DD` in Eastern time.
 
 ## Weather data
 
 Highball uses the [National Weather Service API](https://www.weather.gov/documentation/services-web-api) (`api.weather.gov`), which is free and needs no key.
 
-- All requests go from the Devvit server, never from the browser. The client in `src/server/core/weather.ts` exposes `getForecast(lat, lon)`, which returns the 12-hour day/night forecast periods for a US location.
-- Devvit only lets apps fetch allow-listed domains. `api.weather.gov` is listed under `permissions.http.domains` in `devvit.json`; Reddit must also approve the domain request before it works in a deployed app.
+- All requests go from the Devvit server, never the browser (`src/server/core/weather.ts` and `climate.ts`). NWS requires a `User-Agent` header, which both set.
+- Devvit only lets apps fetch allow-listed domains. `api.weather.gov` is listed under `permissions.http.domains` in `devvit.json`, and Reddit must approve the domain before it works in a deployed app.
 
-## Components
+### Permissions
 
-`src/client/components/` holds the game's building blocks, catalogued from the design canvas. Each one has its own stylesheet next to it (see Styling below).
+| `devvit.json` permission | Why |
+| --- | --- |
+| `http.domains: ["api.weather.gov"]` | Forecasts and climate reports |
+| `redis: true` | All game data |
+| `reddit.scope: "user"` | Posting share comments as the player |
 
-- Data comes in through props. Components don't fetch or hold app state.
-- Scoring: your price is the crowd's % on your side when you call (1-99). A right call earns 100 minus the price, a wrong one loses the price, and every call earns a +5 bonus either way (`CALL_BONUS`), so a player who keeps pace with the crowd drifts up instead of hovering around zero. Over 62% Over, taking Under (price 38) wins +67 or loses -33.
-- Game rules (prices, payouts, scoring) live in `src/shared/scoring.ts`; parents compute them and pass results down. Text formatting lives in `src/shared/format.ts` and chart math in `src/shared/chartGeometry.ts`.
-- Each root element has `data-component="<name>"`, inner pieces have `data-part="<name>"`, and state shows up as `data-*` attributes (`data-side`, `data-sign`, `data-result`, `data-category`, …) to style against later.
+## Client
 
-**Styling.** The design tokens (colors, fonts, radii) live in a Tailwind `@theme` block in `src/client/index.css`, so they work both as CSS variables (`var(--color-over)`) and as Tailwind utilities. Each component has its own stylesheet next to it (`CategoryBadge.css`). A parent can recolor a chart by setting `--chart-primary` (CrowdPanel does this from the crowd's leaning side). The stylesheet targets the component's `data-component` / `data-part` / `data-*` attributes, so styling rarely needs markup changes. Inter and Space Grotesk are bundled through `@fontsource-variable`, because a Reddit post can't load fonts from Google.
+- **Screens** (`src/client/screens/`) each take one API response type plus callbacks. `game.tsx` holds the current view and loads each one's data with `hooks/useRemote.ts`, showing a loading screen, then the screen or an error with **Try again**.
+- **Components** (`src/client/components/`) are driven by props only, with no fetching and no app state. Parents compute game values with `src/shared/scoring.ts`; text comes from `src/shared/format.ts` and chart math from `src/shared/chartGeometry.ts`.
+- **Styling:** design tokens (colors, fonts, radii) live in a Tailwind `@theme` block in `src/client/index.css`, usable as CSS variables (`var(--color-over)`) and as Tailwind utilities. Each component's stylesheet targets its `data-component`, `data-part` and `data-*` attributes. A parent can recolor a chart with `--chart-primary`. Inter and Space Grotesk are bundled through `@fontsource-variable`, because a Reddit post can't load Google Fonts.
 
-**Screens.** `src/client/screens/` composes components into full screens. Each screen takes one API response type from `src/shared/api.ts` plus callbacks. The expanded post (`game.tsx`) shows the Today's calls screen (`TodayScreen`). Tap a question to open the Question screen (`QuestionScreen`), which has the crowd chart and the Over/Under call buttons. Once you make a call (or open a question you already called) you see the Call locked screen (`LockedScreen`): your payout if you win or lose, your call marked on the crowd chart, a share box, and a button to the next question you haven't called. Tap the results banner on Today to open the Results screen (`ResultsScreen`): yesterday's points, the featured call with its crowd chart and outcome, your other calls, and how the crowds did. `game.tsx` holds the current view. Each view loads its data from the server: Today from `GET /api/today`, a question from `GET /api/question/:id`, and results from `GET /api/results`. While a request is in flight you see a loading screen; if it fails, an error with **Try again** (`hooks/useRemote.ts`). Making a call sends `POST /api/call`. On the Call locked screen, **Comment my call** posts your message as a comment on the post, as you (`POST /api/share`, Devvit `reddit.submitComment` with `runAs: 'USER'`, which needs `permissions.reddit.scope: "user"` in `devvit.json`). The comment ends with one line the server builds from your stored call ("My Highball call: Will New York's high be over 54.5°F? Under at 45"), so the call it names is always the real one. Messages are 1-500 characters, and each call can be shared once (`shares:{date}:{userId}`); a failed post can be retried. The call shows at once, then is replaced by the server's copy, which sets the price from the live crowd; if the request fails, the call is removed and a toast says so.
+### Component preview (temporary)
 
-**Server data.** Calls are saved in Redis, one per player per question per game day, so they survive a reload and a second call on the same question keeps the first. Each call also adds to the question's crowd counts for the player's subreddit and for all of Reddit, and the crowd % shown everywhere moves with them (the starting % counts as 10 calls, so the first few calls nudge it). Redis code sits behind a small `Store` type (`src/server/core/store.ts`), and `src/server/stores.ts` is the one place that picks the keyspaces: `gameStore` for everything the subreddits should share (questions, calls, crowds, trends, settlements, players, days played, points and the season boards) and `installStore` for what stays per subreddit (each day's post id, since every subreddit has its own post). Tests pass in-memory stores. Both are Devvit's per-subreddit `redis` for now, so All Reddit counts only the current subreddit's players. The shared data belongs in global Redis (`redis.global`), but Devvit rejects it for this app ("global redis is not supported on this app") until Reddit enables it. Then change `gameStore` to `redis.global` in `stores.ts`; the API, the daily job and the install trigger all use it. After the switch every subreddit's hourly job also settles and scores the shared days, which is safe (finished work is skipped) but repeated, and data saved per subreddit before the switch doesn't carry over (start fresh). `devvit.json` sets `permissions.redis: true`. Each day's questions come from the live NWS forecast (`src/server/core/questions.ts`): the first request of the game day fetches tomorrow's forecast for New York, Seattle and San Diego, sets each high-temperature line half a degree under the forecast high for the whole climate day (NWS's daytime high, raised when the hourly forecast has a warmer hour anywhere from midnight to midnight standard time, as on a mild night before a front; see `dayHigh`), turns Seattle's rain chance into a measurable-rain question that covers the whole date, midnight to midnight (the same window settlement uses: the daytime block's chance combined with half of each overnight block's, see `dayRainChance`), and stores the set in the game store under `questions:{date}`. Every later request, in every subreddit, reads that stored set, so the line doesn't move when NWS updates its forecast. If NWS fails for any city, that city keeps its sample question and nothing is stored, so the next request tries again. The cities and question types are listed in `SLOTS` in that file. Each real question's crowd starts from the forecast: a rain question at that whole-day chance of rain, a high-temperature question at 55% Over (the line sits half a degree under the forecast high), kept within 5-95%. Every call moves it, and each call also saves the crowd's new % in a 15-minute bucket (`trend:{date}:{questionId}:{scope}`), so the trend line runs from the starting % at the open through those snapshots to now. Other players' call dots on the chart are still sample data from `src/shared/sampleData.ts`, re-dated to the current day by `src/server/core/sampleDay.ts`, and a question NWS couldn't build keeps its sample crowd. The subreddit-vs-subreddit rank is left out until global Redis.
+`src/client/preview.tsx` renders every component with sample data from the designs (`src/shared/sampleData.ts`). In a playtest, tap **Component preview** on the splash screen. To view it locally, run `npm run build`, serve `dist/client` (for example `python3 -m http.server -d dist/client`) and open `/preview.html`.
 
-**The game day.** The game runs on US Eastern time (`GAME_TIME_ZONE` in `src/shared/time.ts`). Calls made today are about tomorrow's weather, lock at midnight Eastern and settle at 7am Eastern the morning after. Everyone shares that one cutoff, so the Today screen shows it on your own clock: "Locks at 9pm" in Seattle, "Locks at midnight" in New York. The countdown ticks on your device's clock.
+## Operations
 
-**Settlement.** Questions settle from the NWS Daily Climate Report (`src/server/core/climate.ts`), the official record of a station's high and precipitation for a date: Central Park for New York, Seattle-Tacoma airport for Seattle and Lindbergh Field for San Diego (`climateSite` in `SLOTS`, which also puts each city's forecast point at that station, so the line is forecast for the place that settles it). Each site publishes a preliminary report in the late afternoon and the final one after midnight; only the final one counts, and a trace of rain counts as 0 (not measurable). The report's day is midnight to midnight local standard time (1am to 1am during daylight saving). Once a game day's settle time passes (7am Eastern, two days after the game day), the daily job settles each of its questions from the final report and stores the outcome under `settlements:{date}`; a question whose report isn't out yet waits for the next hourly run. The job keeps retrying every unsettled game day from the past week (`SETTLE_WINDOW_DAYS`), so a few days of downtime catch up on the next run; NWS lists only about a week of reports, so a day that leaves the window still unsettled is logged as a warning ("leaves the settle window") and its calls stay unscored. The reader opens only the reports issued around the date (`candidateReportIds`), usually 2-4 per city. Results are scored from the player's stored calls when they're read (`src/server/core/results.ts`): `GET /api/results` and Today's results banner show the latest settled game day, with the +5 bonus, the featured question's crowd while it was open, and how you, your subreddit's crowd and All Reddit did (a crowd counts as right when it leaned to the winning side at lock). Before your first settled call, the banner is hidden.
+- **Server logs:** `npx devvit logs highball_daily_dev --since 2h`. The daily job logs a `Task daily:` line each run, plus warnings for questions it couldn't build or days leaving the settle window.
+- **Playtest data** lives in the dev subreddit's Redis. Questions already saved for a game day aren't rebuilt, so forecast changes apply from the next game day.
 
-**Seasons and streaks.** A season is a calendar month of game days (Eastern). Once all of a game day's questions have settled, the daily job adds each player's points for that day to their season (`src/server/core/season.ts`): every call records who played (`players:{date}`), the day's points go under `points:{userId}`, and the month's leaderboards (`board:{YYYY-MM}` for All Reddit and `board:{YYYY-MM}:r/{sub}` for the subreddit you played from, sorted sets) are set to the recomputed total, so scoring a day twice changes nothing. A day counts toward the month it was played, even when it settles on the 1st of the next month. The header's points are this month's season so far, and the rank is your place on your subreddit's board (#2 of 41). Your streak is game days played in a row: any call counts, a bad day doesn't break it, and today only adds once you've made a call. Tap **Leaderboard** in Today's footer for this month's board for your subreddit (`GET /api/leaderboard`, `LeaderboardScreen`): the top 25 with usernames and points, and your own row after a gap when you're further down. Usernames are saved with each call (`names` hash), so the board needs no Reddit lookups. Today's footer counts the players who called today in this subreddit; the subreddit-vs-subreddit rank is hidden until global Redis is enabled.
+## Known gaps
 
-**Daily job.** A scheduled task (`scheduler.tasks.daily` in `devvit.json`, cron `5 * * * *`, so five past every hour, UTC) calls `/internal/scheduler/daily`, which runs `runDaily` in `src/server/core/daily.ts`. It first settles any game day from the past week that isn't settled yet (skipping days not due or already done), then works out the current game day, builds and freezes that day's questions from the NWS forecast if they aren't stored yet, and creates the day's post ("Highball for Sat, Nov 28: make your calls on Sunday's weather") once, recording its id under `post:{date}`. Every step is skipped when already done, so the hourly runs are safe: the first run after midnight Eastern (12:05am) starts the new day, and a run that hits an NWS or Reddit error is retried the next hour. The post goes up even if NWS is down; those cities show sample questions until a later run builds them. Each daily post is stamped with its game day (Devvit `postData`, `{ gameDate }`). After midnight Eastern, opening an earlier day's post shows "This was Friday's game" with a button to today's post (or, if today's post isn't up yet, a button to make today's calls right there); a player can also choose to stay and play today's calls in the old post. Until that day settles, the notice says when it will ("settle Monday around 7am ET"). Once it has, the post shows its own results (`GET /api/results?date=YYYY-MM-DD`): the Results screen under the notice if you made calls that day, or a short "What happened" list of each city's outcome if you didn't. `ResultsResponse.outcomes` lists every settled question of the day, called or not. Posts with no stamp (from the mod menu, or made before stamping) always show today's game. Installing the app runs the same job, so a new subreddit gets today's post right away. Each subreddit install runs its own job and gets its own post. The "Create a new post" mod menu item still makes an extra post on demand. Read the job's output with `npx devvit logs <subreddit> --since 2h`.
+- Global Redis isn't enabled yet, so All Reddit counts only the current subreddit, and the subreddit-vs-subreddit rank is hidden.
+- Other players' call dots on the question chart are still sample data.
 
-**Component preview (temporary).** `src/client/preview.tsx` renders every component with sample data from the designs (`src/shared/sampleData.ts`). In a playtest, tap **Component preview** on the splash screen. To view it locally: `npm run build`, then serve `dist/client` (for example `python3 -m http.server -d dist/client`) and open `/preview.html`. The game itself needs the server, so run it with `npm run dev`.
+See [TODO.md](TODO.md) for the full list.
