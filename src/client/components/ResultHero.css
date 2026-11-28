@@ -3,13 +3,13 @@
   flex-direction: column;
   gap: 6px;
   padding: 22px 16px 20px;
-  color: var(--color-surface);
-  background: var(--color-ink);
+  color: var(--color-on-night);
+  background: var(--color-night);
 }
 
 [data-component='result-hero'] [data-part='eyebrow'] {
   font-size: 13px;
-  color: var(--color-ink-subtle);
+  color: var(--color-night-muted);
 }
 
 [data-component='result-hero'] [data-part='score'] {
@@ -34,7 +34,7 @@
 [data-component='result-hero'] [data-part='unit'] {
   font-size: 18px;
   font-weight: 600;
-  color: var(--color-ink-subtle);
+  color: var(--color-night-muted);
 }
 
 [data-component='result-hero'] [data-part='standing'] {
@@ -51,7 +51,7 @@
 }
 
 [data-component='result-hero'] [data-part='rank'] {
-  color: var(--color-ink-subtle);
+  color: var(--color-night-muted);
 }
 
 [data-component='result-hero'] [data-part='summary'] {

@@ -10,8 +10,8 @@
   margin: 0 16px 14px;
   padding: 14px 16px;
   border-radius: var(--radius-card);
-  background: var(--color-ink);
-  color: var(--color-surface);
+  background: var(--color-night);
+  color: var(--color-on-night);
   text-align: left;
   cursor: pointer;
 }
@@ -19,7 +19,7 @@
 [data-component='results-teaser'] [data-part='eyebrow'] {
   grid-area: eyebrow;
   font-size: 12px;
-  color: var(--color-ink-subtle);
+  color: var(--color-night-muted);
 }
 
 [data-component='results-teaser'] [data-part='summary'] {

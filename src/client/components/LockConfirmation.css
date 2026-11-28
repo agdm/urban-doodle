@@ -22,7 +22,7 @@
   font-size: 26px;
   font-weight: 700;
   line-height: 1;
-  color: var(--color-surface);
+  color: var(--color-on-accent);
   background: var(--lock-color);
 }
 

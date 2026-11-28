@@ -26,6 +26,15 @@
   --color-neutral-strong: #3f4d5e;
   --color-series-secondary: #8a99ab;
 
+  /* Always dark, in both themes: the splash card and the results hero and
+     teaser. (The primary button and hometown badge use ink on surface, so
+     they flip to light in dark mode.) */
+  --color-night: #0e1a2b;
+  --color-on-night: #ffffff;
+  --color-night-muted: #b8c4d2;
+  /* Text on an Over or Under fill. */
+  --color-on-accent: #ffffff;
+
   /* The dark splash card in the feed. */
   --color-ink-raised: #16263b;
   --color-ink-line: #2a3a50;
@@ -41,6 +50,33 @@
   --radius-control: 10px;
   --radius-card: 14px;
   --radius-panel: 16px;
+}
+
+/* Reddit's dark mode reaches the post as prefers-color-scheme. Only the theme
+   tokens change; the always-dark tokens above stay put. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-ink: #e6edf5;
+    --color-muted: #9aabbf;
+    --color-ink-subtle: #3d4d63;
+    --color-page: #0b1420;
+    --color-surface: #132033;
+    --color-line: #26364b;
+    --color-line-soft: #1c2b3f;
+
+    --color-over-soft: #3a1e10;
+    --color-over-strong: #fdba74;
+    --color-under: #3b82f6;
+    --color-under-soft: #142a52;
+    --color-under-strong: #93c5fd;
+    --color-neutral-soft: #223247;
+    --color-neutral-strong: #b8c4d2;
+    --color-series-secondary: #6b7c92;
+
+    --color-win: #4ade80;
+    --color-loss: #f87171;
+  }
 }
 
 @layer base {

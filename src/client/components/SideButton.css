@@ -33,7 +33,7 @@
 
 /* The side you called. */
 [data-component='side-button'][aria-pressed='true'] {
-  color: var(--color-surface);
+  color: var(--color-on-accent);
 }
 
 [data-component='side-button'][data-side='yes'][aria-pressed='true'] {
