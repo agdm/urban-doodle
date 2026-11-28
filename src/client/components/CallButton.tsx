@@ -43,7 +43,9 @@ export const CallButton = ({
     </span>
     <span data-part="payout">
       <span data-part="win">Win {payout.win}</span>
-      <span data-part="risk">Risk {payout.risk}</span>
+      <span data-part="risk">
+        {payout.risk > 0 ? `Risk ${payout.risk}` : 'No risk'}
+      </span>
     </span>
   </button>
 );

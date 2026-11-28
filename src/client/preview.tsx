@@ -90,7 +90,7 @@ export const Preview = () => {
         <PointsTotal points={1240} /> <StreakBadge days={5} />
       </Section>
       <Section name="StatTile">
-        <StatTile label="If Under wins" value={<SignedPoints points={62} />} />
+        <StatTile label="If Under wins" value={<SignedPoints points={67} />} />
       </Section>
       <Section name="Countdown">
         <Countdown label="Lock at midnight" until={hometownQuestion.closesAt} now={NOW} />

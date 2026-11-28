@@ -9,7 +9,7 @@ import {
   sideLabel,
   tallyDay,
 } from './scoring.ts';
-import type { Call, SettlementRule } from './types.ts';
+import type { Call, SettlementRule, Side } from './types.ts';
 
 test('priceFor uses the crowd % on the chosen side, clamped to 1-99', () => {
   assert.equal(priceFor(62, 'yes'), 62);
@@ -19,8 +19,11 @@ test('priceFor uses the crowd % on the chosen side, clamped to 1-99', () => {
   assert.equal(priceFor(100, 'no'), 1);
 });
 
-test('payoutFor wins 100 minus the price and risks the price', () => {
-  assert.deepEqual(payoutFor(38), { win: 62, risk: 38 });
+test('payoutFor adds the call bonus to both outcomes', () => {
+  assert.deepEqual(payoutFor(38), { win: 67, risk: 33 });
+  assert.deepEqual(payoutFor(99), { win: 6, risk: 94 });
+  // At a price of 5 or under, a loss costs nothing or still scores.
+  assert.deepEqual(payoutFor(3), { win: 102, risk: -2 });
 });
 
 test('crowdStance is with the crowd above 50, against below 50, even at 50', () => {
@@ -50,16 +53,20 @@ test('resolveRule handles each comparison', () => {
   assert.equal(resolveRule(freeze, 31), 'yes');
 });
 
-test('scoreCall pays 100 - price when right, loses price when wrong', () => {
+test('scoreCall pays 100 - price when right, loses the price when wrong, plus the bonus', () => {
   const call: Call = { questionId: 'q', side: 'no', price: 38, at: '2026-11-13T21:00:00Z' };
-  assert.equal(scoreCall(call, 'no'), 62);
-  assert.equal(scoreCall(call, 'yes'), -38);
+  assert.equal(scoreCall(call, 'no'), 67);
+  assert.equal(scoreCall(call, 'yes'), -33);
 });
 
-test('tallyDay sums points and counts calls that scored above zero', () => {
-  assert.deepEqual(tallyDay([{ points: 62 }, { points: 29 }, { points: -47 }]), {
-    points: 44,
-    correct: 2,
-    total: 3,
-  });
+const result = (points: number, side: Side, winningSide: Side) => ({
+  points,
+  call: { side },
+  settlement: { winningSide },
+});
+
+test('tallyDay sums points and counts the calls whose side won', () => {
+  // The last call lost at a price of 3, so the bonus still scored it +2.
+  const day = [result(67, 'no', 'no'), result(34, 'yes', 'yes'), result(-42, 'yes', 'no'), result(2, 'yes', 'no')];
+  assert.deepEqual(tallyDay(day), { points: 61, correct: 2, total: 4 });
 });

@@ -8,6 +8,12 @@ import type {
 export const MIN_PRICE = 1;
 export const MAX_PRICE = 99;
 
+// Every settled call earns this on top of its result, win or lose. A fair
+// crowd means the average call scores 0, so without it about half of players
+// would sit below zero; with it, regular players drift up and the order of
+// the leaderboard still comes from calling better than the crowd.
+export const CALL_BONUS = 5;
+
 export const otherSide = (side: Side): Side => (side === 'yes' ? 'no' : 'yes');
 
 export const sideLabel = (kind: QuestionKind, side: Side): string => {
@@ -30,14 +36,16 @@ export const leaningSide = (yesPct: number): Side | null => {
   return null;
 };
 
+// Net points for the call, bonus included. `risk` is what a loss costs, and is
+// 0 or less when the bonus covers it (a price of 5 or under).
 export type Payout = {
   win: number;
   risk: number;
 };
 
 export const payoutFor = (price: number): Payout => ({
-  win: 100 - price,
-  risk: price,
+  win: 100 - price + CALL_BONUS,
+  risk: price - CALL_BONUS,
 });
 
 export type CrowdStance = 'with' | 'against' | 'even';
@@ -72,10 +80,17 @@ export type DayTally = {
   total: number;
 };
 
+// A call is right when its side won, not when it scored above zero: the bonus
+// can make a cheap losing call score a point or two.
 export const tallyDay = (
-  results: ReadonlyArray<{ points: number }>
+  results: ReadonlyArray<{
+    points: number;
+    call: { side: Side };
+    settlement: { winningSide: Side };
+  }>
 ): DayTally => ({
   points: results.reduce((sum, r) => sum + r.points, 0),
-  correct: results.filter((r) => r.points > 0).length,
+  correct: results.filter((r) => r.call.side === r.settlement.winningSide)
+    .length,
   total: results.length,
 });
