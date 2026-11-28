@@ -404,6 +404,10 @@ test('a forecast question starts its crowd from the forecast and draws its trend
     after.subreddit.points.map((p) => p.yesPct),
     [90, 82, 82]
   );
+  // The call shows as a dot on the chart, where the crowd stood after it.
+  assert.deepEqual(after.markers, [
+    { at: placed.call.at, side: 'no', yesPct: 82 },
+  ]);
 });
 
 test("an earlier day's post says so and points at today's post", async () => {

@@ -9,11 +9,12 @@
 //   crowd:{date}:{questionId}:all     hash  yes / no -> count
 //   crowd:{date}:{questionId}:r/{sub} hash  yes / no -> count
 //   trend:{date}:{questionId}:{scope} hash  15-minute bucket start -> yes % at its last call
+//   marks:{date}:{questionId}:r/{sub} hash  userId -> call marker JSON (chart dots)
 //   players:{date}                    hash  userId -> subreddit
 //   days:{userId}                     hash  game date -> '1' (days played)
 //   names                             hash  userId -> username (for the leaderboard)
 import { priceFor } from '../../shared/scoring.ts';
-import type { Call, CrowdPoint, Side } from '../../shared/types.ts';
+import type { Call, CallMarker, CrowdPoint, Side } from '../../shared/types.ts';
 import type { Store } from './store.ts';
 
 // Long enough for settlement and the results screen to read the day back.
@@ -34,6 +35,42 @@ export type CrowdScopeKey = 'all' | `r/${string}`;
 export const subScope = (subreddit: string): CrowdScopeKey => `r/${subreddit}`;
 
 const callsKey = (date: string, userId: string) => `calls:${date}:${userId}`;
+
+const marksKey = (date: string, questionId: string, scope: CrowdScopeKey) =>
+  `marks:${date}:${questionId}:${scope}`;
+
+// How many call dots a question chart shows: the latest ones, so a busy
+// question stays readable.
+export const MAX_MARKERS = 60;
+
+const parseMarker = (raw: string): CallMarker | null => {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== 'object' || value === null) return null;
+    const at: unknown = Reflect.get(value, 'at');
+    const side: unknown = Reflect.get(value, 'side');
+    const yesPct: unknown = Reflect.get(value, 'yesPct');
+    return typeof at === 'string' && isSide(side) && typeof yesPct === 'number'
+      ? { at, side, yesPct }
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+// The dots for one question's crowd: each call, where that crowd stood right
+// after it, oldest first, at most MAX_MARKERS.
+export const getMarkers = async (
+  store: Store,
+  date: string,
+  questionId: string,
+  scope: CrowdScopeKey
+): Promise<CallMarker[]> =>
+  Object.values(await store.hGetAll(marksKey(date, questionId, scope)))
+    .map(parseMarker)
+    .filter((m): m is CallMarker => m !== null)
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))
+    .slice(-MAX_MARKERS);
 
 // Who played each game day (userId -> subreddit), for scoring the day and the
 // players-today count; and each player's days played, for the streak.
@@ -211,10 +248,16 @@ export const placeCall = async (
     await store.expire(crowd, KEEP_SECONDS);
     const counts = await getCounts(store, p.date, p.questionId, scope);
     const trend = trendKey(p.date, p.questionId, scope);
-    await store.hSet(trend, {
-      [trendBucket(p.now)]: String(liveYesPct(p.baseYesPct, counts)),
-    });
+    const yesPct = liveYesPct(p.baseYesPct, counts);
+    await store.hSet(trend, { [trendBucket(p.now)]: String(yesPct) });
     await store.expire(trend, KEEP_SECONDS);
+    // A dot on the subreddit chart (the All Reddit chart shows none).
+    if (scope !== 'all') {
+      const marks = marksKey(p.date, p.questionId, scope);
+      const marker: CallMarker = { at: call.at, side: p.side, yesPct };
+      await store.hSet(marks, { [p.userId]: JSON.stringify(marker) });
+      await store.expire(marks, KEEP_SECONDS);
+    }
   }
   return { call, created: true };
 };

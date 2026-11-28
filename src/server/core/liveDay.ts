@@ -10,6 +10,7 @@ import type { CrowdPoint, CrowdSeries, Question } from '../../shared/types.ts';
 import {
   getCalls,
   getCounts,
+  getMarkers,
   getTrend,
   liveYesPct,
   subScope,
@@ -98,8 +99,10 @@ export const liveDay = async (
         yesPct: lastPct(subreddit.points, detail.yesPct),
         subreddit,
         all,
-        // Other players' call markers are sample-only for now.
-        markers: real.has(question.id) ? [] : detail.markers,
+        // A dot for each call in this subreddit; sample dots for a sample question.
+        markers: real.has(question.id)
+          ? await getMarkers(store, date, question.id, sub)
+          : detail.markers,
       };
     })
   );

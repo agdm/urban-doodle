@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   getCalls,
   getCounts,
+  getMarkers,
   getTrend,
   liveYesPct,
+  MAX_MARKERS,
   parseCall,
   placeCall,
   trendBucket,
@@ -111,4 +113,49 @@ test('placeCall records the crowd after each call, one point per bucket per scop
     { at: '2026-11-13T22:15:00.000Z', yesPct: 54 },
   ]);
   assert.equal((await getTrend(store, base.date, 'q-nyc', 'all')).length, 2);
+});
+
+test('placeCall leaves a dot on the subreddit chart where the crowd stood after it', async () => {
+  const store = memoryStore();
+  await placeCall(store, { ...base, baseYesPct: 50, side: 'yes' });
+  await placeCall(store, {
+    ...base,
+    userId: 't2_bob',
+    baseYesPct: 50,
+    side: 'no',
+    now: new Date('2026-11-13T23:30:00Z'),
+  });
+  // Another subreddit's call is on its own chart only.
+  await placeCall(store, {
+    ...base,
+    userId: 't2_cara',
+    subreddit: 'Seattle',
+    baseYesPct: 50,
+  });
+
+  assert.deepEqual(await getMarkers(store, base.date, 'q-nyc', 'r/nyc'), [
+    // (50 * 10 + 100) / 11, then (50 * 10 + 100) / 12
+    { at: '2026-11-13T23:00:00.000Z', side: 'yes', yesPct: 55 },
+    { at: '2026-11-13T23:30:00.000Z', side: 'no', yesPct: 50 },
+  ]);
+  assert.equal(
+    (await getMarkers(store, base.date, 'q-nyc', 'r/Seattle')).length,
+    1
+  );
+  assert.deepEqual(await getMarkers(store, base.date, 'q-nyc', 'all'), []);
+});
+
+test('getMarkers keeps only the latest dots on a busy question', async () => {
+  const store = memoryStore();
+  const start = Date.parse('2026-11-13T15:00:00Z');
+  for (let i = 0; i < MAX_MARKERS + 5; i += 1) {
+    await placeCall(store, {
+      ...base,
+      userId: `t2_p${i}`,
+      now: new Date(start + i * 60_000),
+    });
+  }
+  const markers = await getMarkers(store, base.date, 'q-nyc', 'r/nyc');
+  assert.equal(markers.length, MAX_MARKERS);
+  assert.equal(markers[0]?.at, new Date(start + 5 * 60_000).toISOString());
 });
