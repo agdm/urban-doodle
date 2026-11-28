@@ -56,25 +56,31 @@ const parsePeriod = (raw: unknown): ForecastPeriod | null => {
   };
 };
 
-const getForecastUrl = async (lat: number, lon: number): Promise<string> => {
+type ForecastUrls = { forecast: string; forecastHourly: string };
+
+const getForecastUrls = async (
+  lat: number,
+  lon: number
+): Promise<ForecastUrls> => {
   const body = await nwsGet(
     `${NWS_BASE}/points/${lat.toFixed(4)},${lon.toFixed(4)}`
   );
   if (
     isRecord(body) &&
     isRecord(body.properties) &&
-    typeof body.properties.forecast === 'string'
+    typeof body.properties.forecast === 'string' &&
+    typeof body.properties.forecastHourly === 'string'
   ) {
-    return body.properties.forecast;
+    return {
+      forecast: body.properties.forecast,
+      forecastHourly: body.properties.forecastHourly,
+    };
   }
   throw new Error(`NWS points response for ${lat},${lon} had no forecast URL`);
 };
 
-export const getForecast = async (
-  lat: number,
-  lon: number
-): Promise<ForecastPeriod[]> => {
-  const body = await nwsGet(await getForecastUrl(lat, lon));
+const getPeriods = async (url: string): Promise<ForecastPeriod[]> => {
+  const body = await nwsGet(url);
   if (!isRecord(body) || !isRecord(body.properties)) {
     throw new Error('NWS forecast response was malformed');
   }
@@ -85,4 +91,27 @@ export const getForecast = async (
   return periods
     .map(parsePeriod)
     .filter((p): p is ForecastPeriod => p !== null);
+};
+
+// The 12-hour day and night blocks, and the hourly forecast (about a week of
+// one-hour periods, in the same shape). The hourly forecast is optional: when
+// it fails, `hourly` is empty and callers fall back to the blocks.
+export type Forecast = {
+  periods: ForecastPeriod[];
+  hourly: ForecastPeriod[];
+};
+
+export const getForecast = async (
+  lat: number,
+  lon: number
+): Promise<Forecast> => {
+  const urls = await getForecastUrls(lat, lon);
+  const [periods, hourly] = await Promise.all([
+    getPeriods(urls.forecast),
+    getPeriods(urls.forecastHourly).catch((err: unknown) => {
+      console.error(`NWS hourly forecast for ${lat},${lon} failed`, err);
+      return [];
+    }),
+  ]);
+  return { periods, hourly };
 };
