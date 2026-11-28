@@ -28,10 +28,11 @@
 - [x] Daily questions from the live NWS forecast (`server/core/questions.ts`), built on the first request of the game day and frozen in global Redis
 - [x] Start each real question's crowd from the forecast, and draw its trend from crowd snapshots saved with each call (15-minute buckets)
 - [ ] Ask Reddit to enable global Redis for the app, then pass `redis.global` in `server/index.ts` (All Reddit, one call per player across subreddits, cross-subreddit ranks)
-- [ ] Real call dots on the question chart, real players-today count and subreddit rank
+- [x] Real call dots on the question chart (`marks:{date}:{questionId}:r/{sub}`, latest 60), real players-today count and subreddit rank
 - [ ] Core loop: daily questions, calls and scoring in Redis
 - [x] Styling foundation: design tokens and bundled fonts in `src/client/index.css`
 - [x] Style the components (CategoryBadge; Today header area: SignedPoints, PointsTotal, StreakBadge, GameHeader, ResultsTeaser, SectionHeader, Countdown; Today cards and footer: SideButton, Sparkline, QuestionCard, StatsFooter, TodayScreen layout; Question screen: BackNav, QuestionHeader, SegmentedControl, CrowdPanel, CrowdChart, ChartLegend, CallButton, QuestionScreen layout; Locked and Result: LockConfirmation, PayoutTiles, StatTile, ShareCallCard, PrimaryAction, ResultHero, FeaturedResult, QuestionResultRow, CrowdComparison, chart "you" marker and outcome band)
 - [x] Remove the temporary component preview (`preview.html`, `preview.tsx`, its devvit.json entrypoint and the splash button)
+- [x] Dark mode: follow Reddit's theme (`prefers-color-scheme`) with a dark palette for the theme tokens
 - [x] Splash card in the feed from the design (`splash.tsx`, `GET /api/splash`): live questions and crowd lean, players today, lock time, rank; old posts point to their results
 - [ ] Rewrite README.md to describe the game and how to play (required for submission)

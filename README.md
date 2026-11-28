@@ -113,6 +113,7 @@ Each game day's questions are built once from the NWS forecast for tomorrow, the
 - **The crowd** starts from the forecast: the rain chance for a rain question, 55% Over for a high line. It's kept within 5–95%. The starting % counts as 10 calls, so the first few calls nudge it rather than swing it.
 - **Two crowds per question:** your subreddit's, and All Reddit.
 - **Trend lines:** each call saves the crowd's new % in a 15-minute bucket, so the chart runs from the start, through each snapshot, to now.
+- **Call dots:** each call also leaves a dot on its subreddit's chart, orange for Over/Yes and blue for Under/No, where the crowd stood right after it. A chart shows the latest 60.
 - **In the client,** a call shows at once and is replaced by the server's copy. If saving fails, it's removed and a toast says so.
 
 ### Settlement
@@ -189,6 +190,7 @@ Both use the per-subreddit `redis` for now, so All Reddit counts only the curren
 | `calls:{date}:{userId}` | hash | questionId → call |
 | `crowd:{date}:{questionId}:{all\|r/sub}` | hash | yes / no counts |
 | `trend:{date}:{questionId}:{scope}` | hash | 15-minute bucket → yes % |
+| `marks:{date}:{questionId}:r/{sub}` | hash | userId → call dot (time, side, crowd %) |
 | `players:{date}` | hash | userId → subreddit played from |
 | `days:{userId}` | hash | Game days played, for the streak |
 | `names` | hash | userId → username |
@@ -222,7 +224,8 @@ Highball uses the [National Weather Service API](https://www.weather.gov/documen
 - **Splash** (`src/client/splash.tsx`): the card in the feed, from the design's splash board. It makes one small request (`GET /api/splash`) so it loads quickly for everyone scrolling past. The two crowd lines fill whatever height the post has, so it fits Devvit's inline heights without overflowing. On an old daily post it says "This was Wednesday's game" and its button opens that day's results.
 - **Screens** (`src/client/screens/`) each take one API response type plus callbacks. `game.tsx` holds the current view and loads each one's data with `hooks/useRemote.ts`, showing a loading screen, then the screen or an error with **Try again**.
 - **Components** (`src/client/components/`) are driven by props only, with no fetching and no app state. Parents compute game values with `src/shared/scoring.ts`; text comes from `src/shared/format.ts` and chart math from `src/shared/chartGeometry.ts`.
-- **Styling:** design tokens (colors, fonts, radii) live in a Tailwind `@theme` block in `src/client/index.css`, usable as CSS variables (`var(--color-over)`) and as Tailwind utilities. Each component's stylesheet targets its `data-component`, `data-part` and `data-*` attributes. A parent can recolor a chart with `--chart-primary`. Inter and Space Grotesk are bundled through `@fontsource-variable`, because a Reddit post can't load Google Fonts.
+- **Styling:** design tokens (colors, fonts, radii) live in a Tailwind `@theme` block in `src/client/index.css`, usable as CSS variables (`var(--color-over)`) and as Tailwind utilities. Each component's stylesheet targets its `data-component`, `data-part` and `data-*` attributes. A parent can recolor a chart with `--chart-primary`.
+- **Dark mode:** Reddit's dark theme reaches the post as `prefers-color-scheme: dark`, and `index.css` swaps the theme tokens (page, surface, text, lines, soft fills, win/loss) for a dark palette. The splash card and the results hero and teaser use always-dark tokens (`--color-night`), so they look the same in both themes; the primary button and hometown badge flip to light. Inter and Space Grotesk are bundled through `@fontsource-variable`, because a Reddit post can't load Google Fonts.
 
 ## Operations
 
@@ -232,6 +235,5 @@ Highball uses the [National Weather Service API](https://www.weather.gov/documen
 ## Known gaps
 
 - Global Redis isn't enabled yet, so All Reddit counts only the current subreddit, and the subreddit-vs-subreddit rank is hidden.
-- Other players' call dots on the question chart are still sample data.
 
 See [TODO.md](TODO.md) for the full list.
