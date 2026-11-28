@@ -5,6 +5,7 @@ import type {
   QuestionResponse,
   ResultsResponse,
   ShareResponse,
+  SplashResponse,
   TodayResponse,
 } from '../shared/api';
 import type { Side } from '../shared/types';
@@ -15,6 +16,9 @@ const requestJson = async <T>(path: string, init?: RequestInit): Promise<T> => {
   const body: T = await res.json();
   return body;
 };
+
+export const fetchSplash = (): Promise<SplashResponse> =>
+  requestJson<SplashResponse>('/api/splash');
 
 export const fetchToday = (): Promise<TodayResponse> =>
   requestJson<TodayResponse>('/api/today');

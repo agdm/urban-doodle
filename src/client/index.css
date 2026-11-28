@@ -26,6 +26,14 @@
   --color-neutral-strong: #3f4d5e;
   --color-series-secondary: #8a99ab;
 
+  /* The dark splash card in the feed. */
+  --color-ink-raised: #16263b;
+  --color-ink-line: #2a3a50;
+  --color-on-ink: #d5dee8;
+  --color-over-bright: #f97316;
+  --color-under-bright: #3b82f6;
+  --color-under-light: #93c5fd;
+
   --color-win: #15803d;
   --color-loss: #b91c1c;
 

@@ -19,6 +19,7 @@ import {
   formatWeekday,
   formatSeason,
   formatCalls,
+  formatQuestionLabel,
 } from './format.ts';
 import type { Question } from './types.ts';
 
@@ -123,4 +124,38 @@ test('formatCalls says call for one and calls otherwise', () => {
   assert.equal(formatCalls(0), '0 calls');
   assert.equal(formatCalls(1), '1 call');
   assert.equal(formatCalls(2184), '2,184 calls');
+});
+
+test('formatQuestionLabel says each question in one short line', () => {
+  const base = {
+    id: 'q',
+    weatherDate: '2026-11-14',
+    category: 'hometown',
+    forecast: { value: 55, unit: 'F' },
+    prompt: '',
+    headline: '',
+    opensAt: '',
+    closesAt: '',
+    settlesAt: '',
+  } satisfies Partial<Question>;
+  const high: Question = {
+    ...base,
+    city: { id: 'nyc', name: 'New York', timeZone: 'America/New_York' },
+    kind: 'overUnder',
+    rule: { metric: 'highTemp', comparison: 'gt', value: 54.5, unit: 'F' },
+  };
+  const rain: Question = {
+    ...base,
+    city: { id: 'sea', name: 'Seattle', timeZone: 'America/Los_Angeles' },
+    kind: 'yesNo',
+    category: 'rain',
+    rule: {
+      metric: 'precipitation',
+      comparison: 'gte',
+      value: 0.01,
+      unit: 'in',
+    },
+  };
+  assert.equal(formatQuestionLabel(high), 'New York high over 54.5°F?');
+  assert.equal(formatQuestionLabel(rain), 'Rain in Seattle?');
 });

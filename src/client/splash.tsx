@@ -1,65 +1,145 @@
 import './index.css';
+import './splash.css';
 
-import { navigateTo } from '@devvit/web/client';
-import { context, requestExpandedMode } from '@devvit/web/client';
-import { StrictMode } from 'react';
+import { requestExpandedMode } from '@devvit/web/client';
+import { StrictMode, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
+import type { SplashQuestion, SplashResponse } from '../shared/api';
+import {
+  formatClockTime,
+  formatCount,
+  formatScope,
+  formatShortDate,
+  formatWeekday,
+} from '../shared/format';
+import { leaningSide, sideLabel, sidePct } from '../shared/scoring';
+import { fetchSplash } from './api';
+import { useRemote } from './hooks/useRemote';
+
+// "62% Over", "53% Under", or "50/50" for an even crowd.
+const Lean = ({ question }: { question: SplashQuestion }) => {
+  const side = leaningSide(question.yesPct);
+  if (!side) return <span data-part="lean">50/50</span>;
+  return (
+    <span data-part="lean" data-side={side}>
+      {sidePct(question.yesPct, side)}% {sideLabel(question.kind, side)}
+    </span>
+  );
+};
+
+// Two crowd lines, like the ones on the question chart, stretched to fill the
+// gap above the calls (the design's lines, cropped to their band).
+const Lines = () => (
+  <svg
+    data-part="lines"
+    viewBox="0 200 390 76"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <line
+      x1="0"
+      y1="250"
+      x2="390"
+      y2="250"
+      stroke="var(--color-ink-line)"
+      strokeDasharray="6 6"
+      vectorEffect="non-scaling-stroke"
+    />
+    <polyline
+      points="0,262 40,258 80,264 120,246 160,250 200,236 240,240 280,224 320,228 360,214 390,210"
+      fill="none"
+      stroke="var(--color-over)"
+      strokeWidth="3"
+      vectorEffect="non-scaling-stroke"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      opacity="0.9"
+    />
+    <polyline
+      points="0,242 40,246 80,240 120,252 160,248 200,258 240,254 280,262 320,258 360,266 390,268"
+      fill="none"
+      stroke="var(--color-under-bright)"
+      strokeWidth="3"
+      vectorEffect="non-scaling-stroke"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      opacity="0.6"
+    />
+  </svg>
+);
+
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+const Meta = ({ splash }: { splash: SplashResponse }) => (
+  <div data-part="meta">
+    <span>
+      {splash.playersToday > 0
+        ? `${formatCount(splash.playersToday)} playing`
+        : 'Be the first to call'}{' '}
+      · locks at {formatClockTime(splash.closesAt, timeZone)}
+    </span>
+    {splash.rank ? (
+      <span>
+        You're #{splash.rank.position} in {formatScope(splash.rank.scope)}
+      </span>
+    ) : null}
+  </div>
+);
 
 export const Splash = () => {
+  const { remote } = useRemote('splash', fetchSplash);
+  const splash = remote.status === 'ready' ? remote.data : null;
+  const past = splash?.pastPost;
+  const open = (e: MouseEvent) => requestExpandedMode(e.nativeEvent, 'game');
+
+  const eyebrow = past
+    ? `Daily · ${formatShortDate(past.date)}`
+    : splash
+      ? `Daily · ${formatShortDate(splash.date)}`
+      : 'Daily';
+  const tagline = past
+    ? `This was ${formatWeekday(past.date)}'s game. Today's is in today's post.`
+    : "Call tomorrow's weather. Beat the crowd. Beat the forecast.";
+  const action = past
+    ? past.settled
+      ? `See ${formatWeekday(past.date)}'s results`
+      : `See ${formatWeekday(past.date)}'s game`
+    : 'Make your calls';
+
   return (
-    <div className="flex relative flex-col justify-center items-center min-h-screen gap-4 bg-white dark:bg-gray-900">
-      <img
-        className="object-contain w-1/2 max-w-[250px] mx-auto"
-        src="/snoo.png"
-        alt="Snoo"
-      />
-      <div className="flex flex-col items-center gap-2">
-        <h1 className="text-2xl font-bold text-center text-gray-900 dark:text-white">
-          Hey {context.username ?? 'user'} 👋
-        </h1>
-        <p className="text-base text-center text-gray-600 dark:text-gray-300">
-          Edit{' '}
-          <span className="bg-[#e5ebee] dark:bg-gray-700 px-1 py-0.5 rounded">
-            src/client/splash.tsx
-          </span>{' '}
-          to get started.
-        </p>
-      </div>
-      <div className="flex items-center justify-center mt-5">
-        <button
-          className="flex items-center justify-center bg-[#d93900] dark:bg-orange-600 text-white w-auto h-10 rounded-full cursor-pointer transition-colors px-4 hover:bg-[#c23300] dark:hover:bg-orange-700"
-          onClick={(e) => requestExpandedMode(e.nativeEvent, 'game')}
-        >
-          Tap to Start
+    <main data-screen="splash">
+      <header data-part="header">
+        <span data-part="eyebrow">{eyebrow}</span>
+        <h1>Highball</h1>
+        <p data-part="tagline">{tagline}</p>
+      </header>
+      <Lines />
+      {past ? null : (
+        <section data-part="calls" aria-label="Today's calls">
+          <span data-part="calls-title">Today's calls</span>
+          <ul>
+            {splash
+              ? splash.questions.map((q) => (
+                  <li key={q.id} data-part="call-row">
+                    <span>{q.label}</span>
+                    <Lean question={q} />
+                  </li>
+                ))
+              : remote.status === 'loading'
+                ? [0, 1, 2].map((i) => (
+                    <li key={i} data-part="call-row" data-loading="true" />
+                  ))
+                : null}
+          </ul>
+        </section>
+      )}
+      <footer data-part="footer">
+        <button type="button" data-part="play" onClick={open}>
+          {action}
         </button>
-        {/* TEMPORARY: opens the unstyled component preview. */}
-        <button onClick={(e) => requestExpandedMode(e.nativeEvent, 'preview')}>
-          Component preview
-        </button>
-      </div>
-      <footer className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-3 text-[0.8em] text-gray-600 dark:text-gray-400">
-        <button
-          className="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors"
-          onClick={() => navigateTo('https://developers.reddit.com/docs')}
-        >
-          Docs
-        </button>
-        <span className="text-gray-300 dark:text-gray-600">|</span>
-        <button
-          className="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors"
-          onClick={() => navigateTo('https://www.reddit.com/r/Devvit')}
-        >
-          r/Devvit
-        </button>
-        <span className="text-gray-300 dark:text-gray-600">|</span>
-        <button
-          className="cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors"
-          onClick={() => navigateTo('https://discord.com/invite/R7yu2wh9Qz')}
-        >
-          Discord
-        </button>
+        {splash && !past ? <Meta splash={splash} /> : null}
       </footer>
-    </div>
+    </main>
   );
 };
 

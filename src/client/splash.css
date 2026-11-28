@@ -1,0 +1,153 @@
+/* The inline view in the feed: a dark card that opens the game. */
+[data-screen='splash'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  overflow: hidden;
+  background: var(--color-ink);
+  color: #ffffff;
+}
+
+/* The two crowd lines fill whatever height is left between the header and
+   the calls, so the card fits any post height without overflowing. */
+[data-screen='splash'] [data-part='lines'] {
+  display: block;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 32px;
+  pointer-events: none;
+}
+
+[data-screen='splash'] [data-part='header'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 28px 24px 0;
+}
+
+[data-screen='splash'] [data-part='eyebrow'] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--color-over-light);
+}
+
+[data-screen='splash'] [data-part='eyebrow']::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-over-bright);
+}
+
+[data-screen='splash'] h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -2px;
+}
+
+[data-screen='splash'] [data-part='tagline'] {
+  max-width: 300px;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--color-on-ink);
+}
+
+[data-screen='splash'] [data-part='calls'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 24px;
+}
+
+[data-screen='splash'] [data-part='calls-title'] {
+  font-size: 12px;
+  color: var(--color-ink-subtle);
+}
+
+[data-screen='splash'] [data-part='calls'] ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-screen='splash'] [data-part='call-row'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 41px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: var(--radius-control);
+  background: var(--color-ink-raised);
+  font-size: 14px;
+}
+
+[data-screen='splash'] [data-part='lean'] {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--color-on-ink);
+}
+
+[data-screen='splash'] [data-part='lean'][data-side='yes'] {
+  color: var(--color-over-light);
+}
+
+[data-screen='splash'] [data-part='lean'][data-side='no'] {
+  color: var(--color-under-light);
+}
+
+[data-screen='splash'] [data-part='call-row'][data-loading='true'] {
+  opacity: 0.5;
+}
+
+[data-screen='splash'] [data-part='footer'] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+}
+
+[data-screen='splash'] [data-part='play'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--color-over-bright);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+[data-screen='splash'] [data-part='play']:hover {
+  background: var(--color-over-light);
+}
+
+[data-screen='splash'] [data-part='meta'] {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--color-ink-subtle);
+}

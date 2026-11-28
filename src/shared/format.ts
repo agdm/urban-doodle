@@ -59,6 +59,16 @@ export const formatFraction = (correct: number, total: number): string =>
 export const formatLine = (rule: SettlementRule): string =>
   formatMeasurement({ value: rule.value, unit: rule.unit });
 
+// A question as one short line: "New York high over 54.5°F?", "Rain in Seattle?".
+export const formatQuestionLabel = (question: Question): string => {
+  const { city, rule } = question;
+  if (rule.metric === 'precipitation') return `Rain in ${city.name}?`;
+  const metric = rule.metric === 'highTemp' ? 'high' : 'low';
+  const direction =
+    rule.comparison === 'gt' || rule.comparison === 'gte' ? 'over' : 'under';
+  return `${city.name} ${metric} ${direction} ${formatLine(rule)}?`;
+};
+
 export const formatForecast = (forecast: Measurement): string =>
   forecast.unit === '%'
     ? `${forecast.value}% chance of rain`

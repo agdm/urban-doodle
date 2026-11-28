@@ -7,6 +7,7 @@ import type {
   QuestionResponse,
   ResultsResponse,
   ShareResponse,
+  SplashResponse,
   TodayResponse,
 } from '../../shared/api.ts';
 import type { Viewer } from '../core/calls.ts';
@@ -549,4 +550,48 @@ test('POST /share answers 503 outside a post', async () => {
     body: JSON.stringify({ questionId: 'q-nyc', message: 'Hi' }),
   });
   assert.equal(res.status, 503);
+});
+
+test('GET /splash gives the feed card its questions, lean, players and lock', async () => {
+  const { api, as } = setup();
+  await postCall(api, { questionId: 'q-nyc', side: 'no' });
+  as({ userId: 't2_bob', subreddit: 'nyc' });
+  const res = await api.request('/splash');
+  assert.equal(res.status, 200);
+  const splash: SplashResponse = await res.json();
+  assert.equal(splash.type, 'splash');
+  assert.equal(splash.date, '2026-11-13');
+  assert.equal(splash.weatherDate, '2026-11-14');
+  assert.equal(splash.closesAt, '2026-11-14T05:00:00.000Z');
+  assert.deepEqual(
+    splash.questions.map((q) => [q.label, q.kind]),
+    [
+      ['New York high over 52.5°F?', 'overUnder'],
+      ['Rain in Seattle?', 'yesNo'],
+      ['San Diego high over 67.5°F?', 'overUnder'],
+    ]
+  );
+  // Matches Today's crowd for the same question.
+  const today: TodayResponse = await (await api.request('/today')).json();
+  assert.deepEqual(
+    splash.questions.map((q) => q.yesPct),
+    today.questions.map((q) => q.yesPct)
+  );
+  assert.equal(splash.playersToday, 1);
+  assert.equal(splash.rank, undefined);
+  assert.equal(splash.pastPost, undefined);
+});
+
+test("GET /splash marks an earlier day's post", async () => {
+  const api = createApi({
+    store: memoryStore(),
+    installStore: memoryStore(),
+    forecast: noForecast,
+    viewer: () => ({ userId: 't2_alice', subreddit: 'nyc' }),
+    now: () => NOW,
+    postGameDate: () => '2026-11-11',
+  });
+  const splash: SplashResponse = await (await api.request('/splash')).json();
+  assert.equal(splash.pastPost?.date, '2026-11-11');
+  assert.equal(splash.pastPost?.settled, true);
 });

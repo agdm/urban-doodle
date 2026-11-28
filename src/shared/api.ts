@@ -133,3 +133,27 @@ export type LeaderboardResponse = {
   // The viewer's row when they're on the board but outside `top`.
   you?: LeaderboardEntry;
 };
+
+// GET /api/splash: the little that the inline view in the feed shows, so it
+// loads fast for everyone scrolling past.
+export type SplashQuestion = {
+  id: string;
+  // "New York high over 54.5°F?", "Rain in Seattle?"
+  label: string;
+  kind: Question['kind'];
+  yesPct: number;
+};
+
+export type SplashResponse = {
+  type: 'splash';
+  // Game day and the day its calls are about, YYYY-MM-DD.
+  date: string;
+  weatherDate: string;
+  closesAt: string;
+  questions: SplashQuestion[];
+  playersToday: number;
+  // The viewer's place on their subreddit's board this month, when they have one.
+  rank?: Rank;
+  // Set when this post was made for an earlier game day.
+  pastPost?: PastPost;
+};

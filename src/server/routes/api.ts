@@ -8,9 +8,11 @@ import type {
   ResultsResponse,
   ShareRequest,
   ShareResponse,
+  SplashResponse,
   TodayResponse,
 } from '../../shared/api.ts';
 import { SHARE_MAX_LENGTH } from '../../shared/api.ts';
+import { formatQuestionLabel } from '../../shared/format.ts';
 import {
   countPlayers,
   getCalls,
@@ -109,6 +111,33 @@ export const createApi = ({
       },
     };
   };
+
+  // The inline view in the feed: today's questions with their crowd lean,
+  // players today, the viewer's rank, and whether this is an old post.
+  api.get('/splash', async (c) => {
+    const who = viewer();
+    const at = now();
+    const [day, stats] = await Promise.all([
+      liveDay(store, forecast, who, at),
+      getStats(store, who, at),
+    ]);
+    const { date, weatherDate, closesAt } = day.today;
+    return c.json<SplashResponse>({
+      type: 'splash',
+      date,
+      weatherDate,
+      closesAt,
+      questions: day.today.questions.map(({ question, yesPct }) => ({
+        id: question.id,
+        label: formatQuestionLabel(question),
+        kind: question.kind,
+        yesPct,
+      })),
+      playersToday: await countPlayers(store, date),
+      ...(stats.rank ? { rank: stats.rank } : {}),
+      ...(await pastPost(date)),
+    });
+  });
 
   // Everything comes from the NWS forecast and the Store. The subreddit-vs-
   // subreddit rank needs global Redis, so Today leaves it out for now.
