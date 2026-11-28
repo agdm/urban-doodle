@@ -1,5 +1,5 @@
-// Sample data from the design canvas. The server serves it until questions,
-// crowds and results come from Redis; the component preview uses it too.
+// Sample data from the design canvas. The server falls back to it for a
+// question NWS couldn't build, and for other players' call dots on the chart.
 import type { QuestionResponse, ResultsResponse, TodayResponse } from './api.ts';
 import type {
   AccuracyEntry,
