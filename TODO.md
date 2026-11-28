@@ -32,5 +32,6 @@
 - [ ] Core loop: daily questions, calls and scoring in Redis
 - [x] Styling foundation: design tokens and bundled fonts in `src/client/index.css`
 - [x] Style the components (CategoryBadge; Today header area: SignedPoints, PointsTotal, StreakBadge, GameHeader, ResultsTeaser, SectionHeader, Countdown; Today cards and footer: SideButton, Sparkline, QuestionCard, StatsFooter, TodayScreen layout; Question screen: BackNav, QuestionHeader, SegmentedControl, CrowdPanel, CrowdChart, ChartLegend, CallButton, QuestionScreen layout; Locked and Result: LockConfirmation, PayoutTiles, StatTile, ShareCallCard, PrimaryAction, ResultHero, FeaturedResult, QuestionResultRow, CrowdComparison, chart "you" marker and outcome band)
-- [ ] Remove the temporary component preview (`preview.html`, `preview.tsx`, `preview/`, its devvit.json entrypoint and the splash button)
+- [x] Remove the temporary component preview (`preview.html`, `preview.tsx`, its devvit.json entrypoint and the splash button)
+- [x] Splash card in the feed from the design (`splash.tsx`, `GET /api/splash`): live questions and crowd lean, players today, lock time, rank; old posts point to their results
 - [ ] Rewrite README.md to describe the game and how to play (required for submission)
