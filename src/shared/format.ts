@@ -57,7 +57,7 @@ export const formatLine = (rule: SettlementRule): string =>
 
 export const formatForecast = (forecast: Measurement): string =>
   forecast.unit === '%'
-    ? `${forecast.value}% chance`
+    ? `${forecast.value}% chance of rain`
     : `forecast ${formatMeasurement(forecast)}`;
 
 export const formatQuestionContext = (question: Question): string =>
@@ -138,3 +138,9 @@ export const formatClockTime = (at: string, timeZone: string): string => {
   if (hour === '12' && minute === '00') return period === 'am' ? 'midnight' : 'noon';
   return `${hour}${minute === '00' ? '' : `:${minute}`}${period}`;
 };
+
+// A season (YYYY-MM) as its month name: "November".
+export const formatSeason = (season: string): string =>
+  new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(
+    new Date(`${season}-15T12:00:00Z`)
+  );

@@ -56,3 +56,15 @@ export const zonedTime = (
   const second = wall - zoneOffset(first, timeZone);
   return new Date(second).toISOString();
 };
+
+// The instant (ISO, UTC) a zone's standard-time clock reads midnight on
+// `date`: the start of an NWS climate day, which ignores daylight saving.
+// The standard offset is the smaller of the zone's January and July offsets.
+export const standardMidnight = (date: string, timeZone: string): string => {
+  const year = date.slice(0, 4);
+  const standard = Math.min(
+    zoneOffset(Date.parse(`${year}-01-15T12:00:00Z`), timeZone),
+    zoneOffset(Date.parse(`${year}-07-15T12:00:00Z`), timeZone)
+  );
+  return new Date(Date.parse(`${date}T00:00:00Z`) - standard).toISOString();
+};

@@ -17,6 +17,7 @@ import {
   formatShortDate,
   formatWeatherDate,
   formatWeekday,
+  formatSeason,
 } from './format.ts';
 import type { Question } from './types.ts';
 
@@ -55,7 +56,7 @@ test('durationUntil floors to whole minutes and never goes negative; formatDurat
 test('formatLine, formatForecast and formatWeatherDate produce display strings', () => {
   assert.equal(formatLine({ metric: 'highTemp', comparison: 'gt', value: 48.5, unit: 'F' }), '48.5°F');
   assert.equal(formatForecast({ value: 49, unit: 'F' }), 'forecast 49°F');
-  assert.equal(formatForecast({ value: 70, unit: '%' }), '70% chance');
+  assert.equal(formatForecast({ value: 70, unit: '%' }), '70% chance of rain');
   assert.equal(formatWeatherDate('2026-11-14'), 'Saturday, Nov 14');
 });
 
@@ -110,4 +111,9 @@ test('formatClockTime shows the lock in the reader\'s zone', () => {
   assert.equal(formatClockTime(lock, 'America/Los_Angeles'), '9pm');
   assert.equal(formatClockTime(lock, 'Asia/Kolkata'), '10:30am');
   assert.equal(formatClockTime('2026-11-23T17:00:00Z', 'America/New_York'), 'noon');
+});
+
+test('formatSeason names the month', () => {
+  assert.equal(formatSeason('2026-11'), 'November');
+  assert.equal(formatSeason('2027-01'), 'January');
 });

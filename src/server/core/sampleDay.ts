@@ -20,6 +20,7 @@ import {
   zonedTime,
 } from '../../shared/time.ts';
 import type { CrowdPoint, Question, ScoredCall } from '../../shared/types.ts';
+import { gameDayTimes } from './gameDay.ts';
 
 export type SampleDay = {
   today: TodayResponse;
@@ -44,15 +45,9 @@ const movePoints = (points: CrowdPoint[], move: (at: string) => string) =>
 
 export const sampleDay = (now: Date): SampleDay => {
   const zone = GAME_TIME_ZONE;
-  // Calls made today are about tomorrow's weather, lock at midnight and settle the morning after.
   const date = localDate(now, zone);
-  const weatherDate = addDays(date, 1);
-  const times = {
-    weatherDate,
-    opensAt: zonedTime(date, 0, zone),
-    closesAt: zonedTime(weatherDate, 0, zone),
-    settlesAt: zonedTime(addDays(weatherDate, 1), 7, zone),
-  };
+  const times = gameDayTimes(date);
+  const { weatherDate } = times;
   const redate = (q: Question): Question => ({ ...q, ...times });
   // Today's crowd history runs from the start of the day up to now.
   const todayWindow =
