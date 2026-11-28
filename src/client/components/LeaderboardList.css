@@ -1,0 +1,55 @@
+/* The parent screen draws the card around the list. */
+[data-component='leaderboard-list'] {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-component='leaderboard-list'] [data-part='row'] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--color-line-soft);
+  font-size: 14px;
+}
+
+[data-component='leaderboard-list'] [data-part='row']:last-child {
+  border-bottom: 0;
+}
+
+[data-component='leaderboard-list'] [data-part='row'][data-you='true'] {
+  background: var(--color-under-soft);
+  font-weight: 600;
+}
+
+[data-component='leaderboard-list'] [data-part='position'] {
+  min-width: 2.5em;
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+[data-component='leaderboard-list'] [data-part='name'] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-component='leaderboard-list'] [data-part='you-tag'] {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+[data-component='leaderboard-list'] [data-part='points'] {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-component='leaderboard-list'] [data-part='gap'] {
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--color-line-soft);
+  color: var(--color-muted);
+  text-align: center;
+}

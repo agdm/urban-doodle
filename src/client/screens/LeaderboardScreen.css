@@ -1,0 +1,25 @@
+[data-screen='leaderboard'] {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-bottom: 16px;
+}
+
+[data-screen='leaderboard'] > [data-component='section-header'] {
+  margin: 12px 16px 0;
+}
+
+[data-screen='leaderboard'] > [data-part='card'] {
+  margin: 8px 16px 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+[data-screen='leaderboard'] > [data-part='empty'],
+[data-screen='leaderboard'] > [data-part='footnote'] {
+  margin: 12px 16px 0;
+  font-size: 13px;
+  color: var(--color-muted);
+}

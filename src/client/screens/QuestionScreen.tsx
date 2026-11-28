@@ -62,7 +62,7 @@ export const QuestionScreen = ({
       kind: 'secondary',
     },
   ];
-  if (scope === 'subreddit')
+  if (scope === 'subreddit' && detail.markers.length > 0)
     legend.push({ id: 'calls', label: 'calls', kind: 'marker' });
 
   return (

@@ -1,4 +1,5 @@
 import './ResultsScreen.css';
+import type { ReactNode } from 'react';
 import type { ResultsResponse } from '../../shared/api';
 import { rangeOf } from '../../shared/chartGeometry';
 import { formatScope, formatSettles, formatWeekday } from '../../shared/format';
@@ -18,6 +19,10 @@ export type ResultsScreenProps = {
   // When today's calls settle, for the note under the button.
   todaySettlesAt?: string;
   onToday: () => void;
+  // Shown above the results (an old post's notice), and the bottom button's
+  // label when it isn't "Make today's calls".
+  banner?: ReactNode;
+  actionLabel?: string;
 };
 
 // True when you won and the crowd had leaned the other way at the close.
@@ -78,6 +83,8 @@ export const ResultsScreen = ({
   results,
   todaySettlesAt,
   onToday,
+  banner,
+  actionLabel = "Make today's calls",
 }: ResultsScreenProps) => {
   const tally = tallyDay(results.scored);
   const [featured, ...rest] = results.scored;
@@ -94,6 +101,7 @@ export const ResultsScreen = ({
 
   return (
     <main data-screen="results">
+      {banner}
       <ResultHero
         eyebrow={`${formatWeekday(results.weatherDate)}'s weather - results`}
         tally={tally}
@@ -122,7 +130,7 @@ export const ResultsScreen = ({
           : {})}
       />
       <PrimaryAction
-        label="Make today's calls"
+        label={actionLabel}
         {...(todaySettlesAt
           ? { note: `Today's calls settle ${formatSettles(todaySettlesAt)}` }
           : {})}

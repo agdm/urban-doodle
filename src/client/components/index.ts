@@ -8,6 +8,7 @@ export * from './CrowdComparison';
 export * from './CrowdPanel';
 export * from './FeaturedResult';
 export * from './GameHeader';
+export * from './LeaderboardList';
 export * from './LockConfirmation';
 export * from './PayoutTiles';
 export * from './PointsTotal';

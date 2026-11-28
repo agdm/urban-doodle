@@ -27,7 +27,8 @@ export type LockedScreenProps = {
   nextLabel: string;
   onBack: () => void;
   onNext: () => void;
-  onShare: (message: string) => void;
+  // Resolves to whether the call is now shared (posted, or posted before).
+  onShare: (message: string) => Promise<boolean>;
 };
 
 export const LockedScreen = ({
@@ -44,6 +45,15 @@ export const LockedScreen = ({
   const [message, setMessage] = useState(
     `I'm taking ${choice} in ${question.city.name}.`
   );
+  const [shareStatus, setShareStatus] = useState<'idle' | 'sharing' | 'shared'>(
+    'idle'
+  );
+  const share = () => {
+    setShareStatus('sharing');
+    void onShare(message).then((shared) =>
+      setShareStatus(shared ? 'shared' : 'idle')
+    );
+  };
   const range = rangeOf(subreddit.points);
   const leaning = leaningSide(detail.yesPct);
   const yesLabel = sideLabel(question.kind, 'yes');
@@ -97,7 +107,8 @@ export const LockedScreen = ({
       <ShareCallCard
         message={message}
         onMessageChange={setMessage}
-        onShare={() => onShare(message)}
+        onShare={share}
+        status={shareStatus}
       />
       <PrimaryAction label={nextLabel} onClick={onNext} />
     </main>

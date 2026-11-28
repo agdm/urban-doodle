@@ -2,15 +2,25 @@ import './index.css';
 
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { showToast } from '@devvit/web/client';
-import type { TodayResponse } from '../shared/api';
+import { navigateToPost, showToast } from '@devvit/web/client';
+import type { PastPost, TodayResponse } from '../shared/api';
 import { formatQuestionShort } from '../shared/format';
 import { priceFor } from '../shared/scoring';
 import type { Call, Side } from '../shared/types';
-import { fetchQuestion, fetchResults, fetchToday } from './api';
+import {
+  fetchLeaderboard,
+  fetchQuestion,
+  fetchResults,
+  fetchResultsFor,
+  fetchToday,
+  postCall,
+  postShare,
+} from './api';
 import { useNow } from './hooks/useNow';
 import { useRemote, type Remote } from './hooks/useRemote';
+import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LockedScreen } from './screens/LockedScreen';
+import { PastPostNotice, PastPostScreen } from './screens/PastPostScreen';
 import { QuestionScreen } from './screens/QuestionScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
 import { TodayScreen } from './screens/TodayScreen';
@@ -99,7 +109,15 @@ const QuestionView = ({
       }
       onBack={onBack}
       onNext={() => (next ? onOpen(next.question.id) : onBack())}
-      onShare={() => showToast('Posting comments is coming soon')}
+      onShare={async (message) => {
+        const result = await postShare(questionId, message);
+        if (result.ok) {
+          showToast('Comment posted');
+          return true;
+        }
+        showToast(result.message);
+        return result.alreadyShared;
+      }}
     />
   );
 };
@@ -123,23 +141,106 @@ const ResultsView = ({
   );
 };
 
+const isPostId = (id: string): id is `t3_${string}` => id.startsWith('t3_');
+
+type PastPostViewProps = {
+  pastPost: PastPost;
+  onStay: () => void;
+};
+
+const goTodayFor = (pastPost: PastPost) => {
+  const id = pastPost.todayPostId;
+  return id && isPostId(id) ? () => navigateToPost(id) : undefined;
+};
+
+// A settled old post: its results when you played it, otherwise what happened.
+const SettledPastPost = ({ pastPost, onStay }: PastPostViewProps) => {
+  const { remote, retry } = useRemote(pastPost.date, fetchResultsFor);
+  if (remote.status !== 'ready') return pending(remote, 'its results', retry);
+  const results = remote.data;
+  const goToday = goTodayFor(pastPost);
+  if (results.scored.length === 0) {
+    return (
+      <PastPostScreen
+        pastPost={pastPost}
+        outcomes={results.outcomes}
+        {...(goToday ? { onGoToday: goToday } : {})}
+        onStay={onStay}
+      />
+    );
+  }
+  return (
+    <ResultsScreen
+      results={results}
+      banner={
+        <PastPostNotice
+          pastPost={pastPost}
+          onStay={onStay}
+          hasTodayPost={goToday !== undefined}
+        />
+      }
+      actionLabel={goToday ? "Go to today's game" : "Make today's calls"}
+      onToday={goToday ?? onStay}
+    />
+  );
+};
+
+// An earlier day's post: the notice until it settles, then its own results.
+const PastPostView = ({ pastPost, onStay }: PastPostViewProps) => {
+  if (pastPost.settled) {
+    return <SettledPastPost pastPost={pastPost} onStay={onStay} />;
+  }
+  const goToday = goTodayFor(pastPost);
+  return (
+    <PastPostScreen
+      pastPost={pastPost}
+      {...(goToday ? { onGoToday: goToday } : {})}
+      onStay={onStay}
+    />
+  );
+};
+
+const LeaderboardView = ({ onBack }: { onBack: () => void }) => {
+  const { remote, retry } = useRemote('leaderboard', fetchLeaderboard);
+  if (remote.status !== 'ready')
+    return pending(remote, 'the leaderboard', retry);
+  return <LeaderboardScreen board={remote.data} onBack={onBack} />;
+};
+
 type View =
   | { screen: 'today' }
   | { screen: 'question'; questionId: string }
-  | { screen: 'results' };
+  | { screen: 'results' }
+  | { screen: 'leaderboard' };
 
 export const App = () => {
   const { remote, retry } = useRemote('today', fetchToday);
-  // Calls made on this device; they stay local until POST /api/call exists.
+  // Calls made since Today loaded. Each shows at once and is swapped for the
+  // server's copy (which sets the price) when POST /api/call answers.
   const [localCalls, setLocalCalls] = useState<Call[]>([]);
   const [view, setView] = useState<View>({ screen: 'today' });
+  // An earlier day's post opens on a notice until the player chooses to stay.
+  const [stayHere, setStayHere] = useState(false);
   const now = useNow();
 
   if (remote.status !== 'ready') return pending(remote, "today's calls", retry);
 
+  const { pastPost } = remote.data;
+  if (pastPost && !stayHere) {
+    return (
+      <PastPostView pastPost={pastPost} onStay={() => setStayHere(true)} />
+    );
+  }
+
   const today = {
     ...remote.data,
-    calls: [...remote.data.calls, ...localCalls],
+    calls: [
+      ...remote.data.calls,
+      ...localCalls.filter(
+        (local) =>
+          !remote.data.calls.some((c) => c.questionId === local.questionId)
+      ),
+    ],
   };
 
   const makeCall = (questionId: string, side: Side, yesPct: number) => {
@@ -151,11 +252,27 @@ export const App = () => {
       at: new Date().toISOString(),
     };
     setLocalCalls((prev) => [...prev, call]);
+    void postCall(questionId, side).then(
+      (res) =>
+        setLocalCalls((prev) =>
+          prev.map((c) => (c.questionId === questionId ? res.call : c))
+        ),
+      () => {
+        setLocalCalls((prev) =>
+          prev.filter((c) => c.questionId !== questionId)
+        );
+        showToast("Couldn't save your call. Try again.");
+      }
+    );
   };
 
   const goToday = () => setView({ screen: 'today' });
   const openQuestion = (questionId: string) =>
     setView({ screen: 'question', questionId });
+
+  if (view.screen === 'leaderboard') {
+    return <LeaderboardView onBack={goToday} />;
+  }
 
   if (view.screen === 'results') {
     return <ResultsView today={today} onToday={goToday} />;
@@ -184,7 +301,7 @@ export const App = () => {
         if (entry) makeCall(questionId, side, entry.yesPct);
       }}
       onOpenResults={() => setView({ screen: 'results' })}
-      onLeaderboard={() => showToast('Coming soon')}
+      onLeaderboard={() => setView({ screen: 'leaderboard' })}
     />
   );
 };
