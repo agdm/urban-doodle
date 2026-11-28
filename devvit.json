@@ -2,6 +2,11 @@
   "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
   "name": "highball-daily",
   "permissions": {
+    "redis": true,
+    "reddit": {
+      "enable": true,
+      "scope": "user"
+    },
     "http": {
       "enable": true,
       "domains": [
@@ -51,6 +56,14 @@
   },
   "triggers": {
     "onAppInstall": "/internal/triggers/on-app-install"
+  },
+  "scheduler": {
+    "tasks": {
+      "daily": {
+        "endpoint": "/internal/scheduler/daily",
+        "cron": "5 * * * *"
+      }
+    }
   },
   "scripts": {
     "dev": "vite build --watch",
