@@ -45,5 +45,5 @@
 - [x] All-time points total (`allTimePoints` in the stats, shown on the Results header)
 - [x] Refresh a Today card's crowd % and players-today count after calling from the card (and "1 player today" wording)
 - [x] Headline wording: "Will the high in New Orleans be over …?" for every city
-- [ ] Feed card button for partial calls: "Finish your calls (1 of 3)"
+- [x] Feed card button for partial calls: "Finish your calls (1 of 3)"
 - [ ] Playtest on Reddit: hometown setting (from the next day's post), daily post pinning, share comment, old posts before and after settling, dark-mode toggle, the feed card switching to "View your calls", and the 7am settle adding points to the season and leaderboard

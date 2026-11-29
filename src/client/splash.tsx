@@ -103,10 +103,9 @@ export const Splash = () => {
       window.removeEventListener('focus', onVisible);
     };
   }, [reload]);
-  const allCalled =
-    !!splash &&
-    splash.questions.length > 0 &&
-    splash.questions.every((q) => q.yourSide !== undefined);
+  const total = splash?.questions.length ?? 0;
+  const called =
+    splash?.questions.filter((q) => q.yourSide !== undefined).length ?? 0;
   const past = splash?.pastPost;
   const open = (e: MouseEvent) => requestExpandedMode(e.nativeEvent, 'game');
 
@@ -122,9 +121,11 @@ export const Splash = () => {
     ? past.settled
       ? `See ${formatWeekday(past.date)}'s results`
       : `See ${formatWeekday(past.date)}'s game`
-    : allCalled
+    : total > 0 && called === total
       ? 'View your calls'
-      : 'Make your calls';
+      : called > 0
+        ? `Finish your calls (${called} of ${total})`
+        : 'Make your calls';
 
   return (
     <main data-screen="splash">
