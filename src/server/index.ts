@@ -7,6 +7,7 @@ import {
   reddit,
 } from '@devvit/web/server';
 import { getForecast } from './core/weather';
+import { readHometown } from './settings';
 import { gameStore, installStore } from './stores';
 import { createApi } from './routes/api';
 import { forms } from './routes/forms';
@@ -49,6 +50,7 @@ app.route(
       });
       return { id: comment.id };
     },
+    hometownSetting: readHometown,
     postGameDate: () => {
       const gameDate: unknown = context.postData?.gameDate;
       return typeof gameDate === 'string' ? gameDate : null;

@@ -110,6 +110,7 @@ test('runDaily builds the questions and creates the post once per game day', asy
     postId: 't3_1',
     postCreated: true,
     pinned: true,
+    hometown: null,
     // Nothing from the last week was built, so there was nothing to settle.
     settled: [],
   });
@@ -273,4 +274,15 @@ test("runDaily pins the day's post when it was made before pinning existed", asy
   assert.equal(result.postCreated, false);
   assert.equal(result.pinned, true);
   assert.deepEqual(s.pins, ['pin t3_old']);
+});
+
+test("runDaily fixes the day's hometown from the setting", async () => {
+  const s = setup();
+  const result = await runDaily({
+    ...s,
+    hometownSetting: () => Promise.resolve('san'),
+    now: FRIDAY_NIGHT,
+  });
+  assert.equal(result.hometown, 'san');
+  assert.equal(await s.installStore.get('hometown:2026-11-13'), 'san');
 });

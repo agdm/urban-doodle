@@ -5,6 +5,7 @@ import { getDailyClimate } from '../core/climate';
 import { runDaily } from '../core/daily';
 import { createPost, pinner } from '../core/post';
 import { getForecast } from '../core/weather';
+import { readHometown } from '../settings';
 import { gameStore, installStore } from '../stores';
 
 export const triggers = new Hono();
@@ -21,6 +22,7 @@ triggers.post('/on-app-install', async (c) => {
       climate: getDailyClimate,
       createPost,
       pinner,
+      hometownSetting: readHometown,
       now: new Date(),
     });
 

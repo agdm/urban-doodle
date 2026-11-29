@@ -393,10 +393,11 @@ export const getStoredQuestions = async (
 export const buildMissing = async (
   store: Store,
   forecast: Forecaster,
-  date: string
+  date: string,
+  cities: CityStation[] = CITIES
 ): Promise<Map<string, Question>> => {
   const built = await getBuilt(store, date);
-  const missing = CITIES.filter((c) => !built.has(questionIdFor(c.city.id)));
+  const missing = cities.filter((c) => !built.has(questionIdFor(c.city.id)));
   if (missing.length === 0) return built;
   const times = gameDayTimes(date);
   const fresh = await Promise.all(
@@ -503,14 +504,46 @@ const shownIds = async (store: Store, date: string): Promise<string[]> => {
   return (parseIds(await store.get(lineupKey(date))) ?? []).slice(0, DAY_SIZE);
 };
 
-// The day's shown questions, in order. Uses the frozen lineup when there is
+// The questions a subreddit's day shows: its hometown's question first,
+// labeled hometown, then the top of the lineup without it. With no hometown
+// (or one NWS couldn't build), the top DAY_SIZE of the lineup.
+const daySet = (
+  lineup: string[],
+  built: Map<string, Question>,
+  hometown: string | null
+): Question[] => {
+  const home = hometown ? built.get(questionIdFor(hometown)) : undefined;
+  const rest = lineup
+    .filter((id) => id !== home?.id)
+    .flatMap((id) => built.get(id) ?? []);
+  return home
+    ? [{ ...home, category: 'hometown' }, ...rest.slice(0, DAY_SIZE - 1)]
+    : rest.slice(0, DAY_SIZE);
+};
+
+// A past day's shown questions for a subreddit, from what's stored (nothing
+// is built): what its Results and crowd accuracy cover.
+export const getDayQuestions = async (
+  store: Store,
+  date: string,
+  hometown: string | null
+): Promise<Question[]> => {
+  const legacy = await getLegacyDay(store, date);
+  if (legacy) return legacy;
+  const lineup = parseIds(await store.get(lineupKey(date))) ?? [];
+  return daySet(lineup, await getBuilt(store, date), hometown);
+};
+
+// The day's shown questions, in order, for a subreddit with `hometown` (a
+// city id) or none. Uses the frozen lineup when there is
 // one. Otherwise builds what's missing and, once at least DAY_SIZE cities are
 // built, ranks them and freezes the lineup; with fewer it returns what it has
 // without freezing, so the next request tries again.
 export const getQuestions = async (
   store: Store,
   forecast: Forecaster,
-  date: string
+  date: string,
+  hometown: string | null = null
 ): Promise<Question[]> => {
   const legacy = await getLegacyDay(store, date);
   if (legacy) return legacy;
@@ -525,9 +558,7 @@ export const getQuestions = async (
       ...(await shownIds(store, addDays(date, -2))),
     ]);
     const ranked = rankQuestions([...built.values()], date, recent);
-    if (ranked.length < DAY_SIZE) {
-      return ranked.flatMap((id) => built.get(id) ?? []);
-    }
+    if (ranked.length < DAY_SIZE) return daySet(ranked, built, hometown);
     // Only the first request to finish stores its lineup; the rest read it.
     await store.set(lineupKey(date), JSON.stringify(ranked), {
       nx: true,
@@ -535,7 +566,7 @@ export const getQuestions = async (
     });
     lineup = parseIds(await store.get(lineupKey(date))) ?? ranked;
   }
-  return lineup.slice(0, DAY_SIZE).flatMap((id) => built.get(id) ?? []);
+  return daySet(lineup, built, hometown);
 };
 
 // For the daily job: builds any city still missing (also after the lineup is

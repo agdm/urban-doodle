@@ -43,12 +43,20 @@ export const liveDay = async (
   store: Store,
   forecast: Forecaster,
   viewer: Viewer,
-  now: Date
+  now: Date,
+  // The subreddit's hometown city id for a game day (core/hometown.ts).
+  hometownFor: (date: string) => Promise<string | null> = () =>
+    Promise.resolve(null)
 ): Promise<LiveDay> => {
   const day = sampleDay(now);
   const { date } = day.today;
   const sub = subScope(viewer.subreddit);
-  const shown = await getQuestions(store, forecast, date);
+  const shown = await getQuestions(
+    store,
+    forecast,
+    date,
+    await hometownFor(date)
+  );
   const real = new Map(shown.map((q) => [q.id, q]));
   // A real question has no sample crowd: its series start empty, labeled for
   // the viewer's subreddit and all of Reddit.

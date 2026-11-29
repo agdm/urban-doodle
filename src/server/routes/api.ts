@@ -22,6 +22,11 @@ import {
 } from '../core/calls.ts';
 import { getDailyPostId } from '../core/daily.ts';
 import { gameDayTimes } from '../core/gameDay.ts';
+import {
+  fixDayHometown,
+  getDayHometown,
+  type HometownSetting,
+} from '../core/hometown.ts';
 import { liveDay } from '../core/liveDay.ts';
 import { getStoredQuestions, type Forecaster } from '../core/questions.ts';
 import { getResults, getScoredCalls } from '../core/results.ts';
@@ -54,6 +59,9 @@ export type ApiDeps = {
   // answers 503 without them.
   postId?: () => string | null;
   submitComment?: CommentPoster;
+  // The subreddit's hometown setting; without it, every day is three shared
+  // questions.
+  hometownSetting?: HometownSetting;
 };
 
 const error = (message: string): ErrorResponse => ({ type: 'error', message });
@@ -89,8 +97,19 @@ export const createApi = ({
   postGameDate = () => null,
   postId = () => null,
   submitComment,
+  hometownSetting = () => Promise.resolve(undefined),
 }: ApiDeps) => {
   const api = new Hono();
+
+  // The day's hometown, fixed from the setting on the day's first request.
+  const hometownFor = (date: string) =>
+    fixDayHometown({
+      store,
+      installStore,
+      forecast,
+      setting: hometownSetting,
+      date,
+    });
 
   // When the post belongs to an earlier game day, says so and points at
   // today's post, so an old daily post doesn't pass off today's game as its own.
@@ -138,7 +157,7 @@ export const createApi = ({
     const who = viewer();
     const at = now();
     const [day, stats] = await Promise.all([
-      liveDay(store, forecast, who, at),
+      liveDay(store, forecast, who, at, hometownFor),
       getStats(store, who, at),
     ]);
     const { date, weatherDate, closesAt } = day.today;
@@ -165,8 +184,10 @@ export const createApi = ({
     const who = viewer();
     const at = now();
     const [day, yesterday, stats] = await Promise.all([
-      liveDay(store, forecast, who, at),
-      getScoredCalls(store, who, at),
+      liveDay(store, forecast, who, at, hometownFor),
+      getDayHometown(installStore, resultsDate(at)).then((home) =>
+        getScoredCalls(store, who, at, home)
+      ),
       getStats(store, who, at),
     ]);
     const { type, date, weatherDate, closesAt, questions, calls } = day.today;
@@ -191,7 +212,7 @@ export const createApi = ({
 
   api.get('/question/:id', async (c) => {
     const id = c.req.param('id');
-    const day = await liveDay(store, forecast, viewer(), now());
+    const day = await liveDay(store, forecast, viewer(), now(), hometownFor);
     const detail = day.questions.find((d) => d.question.id === id);
     if (!detail) return c.json<ErrorResponse>(error(`No question ${id}`), 404);
     return c.json<QuestionResponse>(detail);
@@ -210,7 +231,14 @@ export const createApi = ({
       return c.json<ErrorResponse>(error(`${date} hasn't settled yet`), 409);
     }
     return c.json<ResultsResponse>(
-      await getResults(store, who, at, await getStats(store, who, at), date)
+      await getResults(
+        store,
+        who,
+        at,
+        await getStats(store, who, at),
+        date,
+        await getDayHometown(installStore, date)
+      )
     );
   });
 
@@ -239,7 +267,7 @@ export const createApi = ({
         400
       );
     }
-    const day = await liveDay(store, forecast, who, now());
+    const day = await liveDay(store, forecast, who, now(), hometownFor);
     const { date } = day.today;
     const entry = day.today.questions.find(
       (q) => q.question.id === request.questionId
@@ -290,7 +318,7 @@ export const createApi = ({
       );
     }
     const at = now();
-    const day = await liveDay(store, forecast, who, at);
+    const day = await liveDay(store, forecast, who, at, hometownFor);
     const entry = day.today.questions.find(
       (q) => q.question.id === request.questionId
     );

@@ -21,7 +21,11 @@ import {
   type Viewer,
 } from './calls.ts';
 import { gameDayTimes } from './gameDay.ts';
-import { getStoredQuestions, startingYesPct } from './questions.ts';
+import {
+  getDayQuestions,
+  getStoredQuestions,
+  startingYesPct,
+} from './questions.ts';
 import { getSettlements, resultsDate, scoreCalls } from './settle.ts';
 import type { Store } from './store.ts';
 
@@ -88,37 +92,61 @@ const crowdWhileOpen = async (
   };
 };
 
-// Just the player's scored calls for the latest settled day: Today's results banner.
+// A day's questions as one subreddit saw them: its shown ones first, in
+// order (the hometown labeled as such), then every other city's question,
+// which matters only for a call the player made in another subreddit.
+const dayQuestions = async (
+  store: Store,
+  date: string,
+  hometown: string | null
+) => {
+  const [shown, all] = await Promise.all([
+    getDayQuestions(store, date, hometown),
+    getStoredQuestions(store, date),
+  ]);
+  const ids = new Set(shown.map((q) => q.id));
+  return { shown, ordered: [...shown, ...all.filter((q) => !ids.has(q.id))] };
+};
+
+// Just the player's scored calls for the latest settled day: Today's results
+// banner. `hometown` is the subreddit's hometown that day (core/hometown.ts).
 export const getScoredCalls = async (
   store: Store,
   viewer: Viewer,
-  now: Date
+  now: Date,
+  hometown: string | null = null
 ) => {
   if (!viewer.userId) return [];
   const date = resultsDate(now);
-  const [questions, settlements, calls] = await Promise.all([
-    getStoredQuestions(store, date),
+  const [{ ordered }, settlements, calls] = await Promise.all([
+    dayQuestions(store, date, hometown),
     getSettlements(store, date),
     getCalls(store, date, viewer.userId),
   ]);
-  return scoreCalls(questions, calls, settlements);
+  return scoreCalls(ordered, calls, settlements);
 };
 
-// Results for game day `date` (by default the latest settled one).
+// Results for game day `date` (by default the latest settled one), as the
+// subreddit saw it: crowd accuracy and outcomes cover its shown questions.
 export const getResults = async (
   store: Store,
   viewer: Viewer,
   now: Date,
   stats: PlayerStats,
-  date = resultsDate(now)
+  date = resultsDate(now),
+  hometown: string | null = null
 ): Promise<ResultsResponse> => {
   const sub = subScope(viewer.subreddit);
-  const [questions, settlements, calls] = await Promise.all([
-    getStoredQuestions(store, date),
-    getSettlements(store, date),
-    viewer.userId ? getCalls(store, date, viewer.userId) : Promise.resolve([]),
-  ]);
-  const scored = scoreCalls(questions, calls, settlements);
+  const [{ shown: questions, ordered }, settlements, calls] = await Promise.all(
+    [
+      dayQuestions(store, date, hometown),
+      getSettlements(store, date),
+      viewer.userId
+        ? getCalls(store, date, viewer.userId)
+        : Promise.resolve([]),
+    ]
+  );
+  const scored = scoreCalls(ordered, calls, settlements);
   const tally = tallyDay(scored);
   const featured = scored[0]?.question;
   const accuracy: AccuracyEntry[] = [

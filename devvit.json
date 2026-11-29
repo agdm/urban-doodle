@@ -68,5 +68,101 @@
   },
   "dev": {
     "subreddit": "highball_daily_dev"
+  },
+  "settings": {
+    "subreddit": {
+      "hometown": {
+        "type": "select",
+        "label": "Hometown city",
+        "helpText": "Its question leads your subreddit's daily game, followed by two shared questions. Changes show from the next game day.",
+        "options": [
+          {
+            "label": "None: three shared questions",
+            "value": "none"
+          },
+          {
+            "label": "Atlanta",
+            "value": "atl"
+          },
+          {
+            "label": "Boston",
+            "value": "bos"
+          },
+          {
+            "label": "Chicago",
+            "value": "chi"
+          },
+          {
+            "label": "Dallas",
+            "value": "dal"
+          },
+          {
+            "label": "Denver",
+            "value": "den"
+          },
+          {
+            "label": "Detroit",
+            "value": "det"
+          },
+          {
+            "label": "Houston",
+            "value": "hou"
+          },
+          {
+            "label": "Las Vegas",
+            "value": "lv"
+          },
+          {
+            "label": "Los Angeles",
+            "value": "la"
+          },
+          {
+            "label": "Miami",
+            "value": "mia"
+          },
+          {
+            "label": "Minneapolis",
+            "value": "msp"
+          },
+          {
+            "label": "New Orleans",
+            "value": "nol"
+          },
+          {
+            "label": "New York",
+            "value": "nyc"
+          },
+          {
+            "label": "Philadelphia",
+            "value": "phl"
+          },
+          {
+            "label": "Phoenix",
+            "value": "phx"
+          },
+          {
+            "label": "Portland",
+            "value": "pdx"
+          },
+          {
+            "label": "San Diego",
+            "value": "san"
+          },
+          {
+            "label": "San Francisco",
+            "value": "sf"
+          },
+          {
+            "label": "Seattle",
+            "value": "sea"
+          },
+          {
+            "label": "Washington, DC",
+            "value": "dc"
+          }
+        ],
+        "defaultValue": "none"
+      }
+    }
   }
 }

@@ -10,6 +10,7 @@ import {
   DAY_SIZE,
   dayHigh,
   dayRainChance,
+  getDayQuestions,
   getQuestions,
   getStoredQuestions,
   RAIN_RANGE,
@@ -401,4 +402,39 @@ test('buildQuestion labels the question by its type', () => {
   assert.equal(buildQuestion(seattle, times, wet)?.category, 'rain');
   assert.equal(buildQuestion(seattle, times, dry)?.category, 'steady');
   assert.equal(buildQuestion(seattle, times, dry)?.id, 'q-sea');
+});
+
+test('a hometown leads the day, labeled hometown, followed by the top of the lineup', async () => {
+  const store = memoryStore();
+  const { forecast } = allCities();
+  const shared = await getQuestions(store, forecast, DATE);
+  const sharedIds = shared.map((q) => q.id);
+  assert.ok(!sharedIds.includes('q-msp'));
+
+  const home = await getQuestions(store, forecast, DATE, 'msp');
+  assert.deepEqual(
+    home.map((q) => q.id),
+    ['q-msp', ...sharedIds.slice(0, 2)]
+  );
+  assert.equal(home[0]?.category, 'hometown');
+  // Other subreddits still see Minneapolis's question by its own category.
+  const stored = await getStoredQuestions(store, DATE);
+  assert.equal(stored.find((q) => q.id === 'q-msp')?.category, 'steady');
+
+  // A hometown that's in the shared three isn't asked twice: the fourth fills in.
+  const [first] = sharedIds;
+  assert.ok(first);
+  const overlap = await getQuestions(
+    store,
+    forecast,
+    DATE,
+    first.replace('q-', '')
+  );
+  assert.equal(overlap.length, DAY_SIZE);
+  assert.equal(new Set(overlap.map((q) => q.id)).size, DAY_SIZE);
+  assert.equal(overlap[0]?.id, first);
+
+  // A past day reads the same set back without building anything.
+  assert.deepEqual(await getDayQuestions(store, DATE, 'msp'), home);
+  assert.deepEqual(await getDayQuestions(store, DATE, null), shared);
 });

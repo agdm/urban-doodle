@@ -26,7 +26,6 @@ const NOW = new Date('2026-11-13T23:00:00Z');
 // A forecast with only the 12-hour blocks (no hourly forecast).
 const blocks = (periods: ForecastPeriod[]) => ({ periods, hourly: [] });
 
-// NWS is down: every question keeps its sample version.
 // NWS has nothing for any city, so the day falls back to the sample questions.
 const noForecast: Forecaster = () =>
   Promise.resolve({ periods: [], hourly: [] });
@@ -670,4 +669,59 @@ test("an old post that hasn't settled lists the viewer's locked calls in it", as
   // The splash stays light and leaves the calls out.
   const splash: SplashResponse = await (await api.request('/splash')).json();
   assert.equal(splash.pastPost?.calls, undefined);
+});
+
+test("a subreddit's hometown leads its day, and its Results cover only its own questions", async () => {
+  const store = memoryStore();
+  // Every city forecast dry at 53F, so all 20 build.
+  const forecast: Forecaster = () =>
+    Promise.resolve(
+      blocks([
+        {
+          name: 'Saturday',
+          startTime: '2026-11-14T06:00:00-05:00',
+          isDaytime: true,
+          temperature: 53,
+          temperatureUnit: 'F',
+          precipitationChance: 0,
+          shortForecast: 'Sunny',
+        },
+      ])
+    );
+  let at = NOW;
+  const api = createApi({
+    store,
+    installStore: memoryStore(),
+    forecast,
+    viewer: () => ({ userId: 't2_alice', subreddit: 'chicago' }),
+    now: () => at,
+    hometownSetting: () => Promise.resolve('chi'),
+  });
+
+  const today: TodayResponse = await (await api.request('/today')).json();
+  assert.equal(today.questions.length, 3);
+  assert.equal(today.questions[0]?.question.id, 'q-chi');
+  assert.equal(today.questions[0]?.question.category, 'hometown');
+  await postCall(api, { questionId: 'q-chi', side: 'no' });
+
+  // Sunday 8am Eastern: every city topped out at 50, so every Under wins.
+  at = new Date('2026-11-15T13:00:00Z');
+  const climate: ClimateSource = (_site, date) =>
+    Promise.resolve({ date, final: true, maxTemp: 50, precipitation: 0 });
+  const settled = await settleDay(store, climate, '2026-11-13', at);
+  assert.equal(settled.settled.length, 20);
+
+  const results: ResultsResponse = await (await api.request('/results')).json();
+  assert.deepEqual(
+    results.scored.map((s) => [s.question.id, s.question.category]),
+    [['q-chi', 'hometown']]
+  );
+  assert.deepEqual(
+    results.outcomes.map((o) => o.question.id),
+    today.questions.map((q) => q.question.id)
+  );
+  assert.deepEqual(
+    results.accuracy.map((a) => a.total),
+    [1, 3, 3]
+  );
 });

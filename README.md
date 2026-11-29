@@ -6,10 +6,10 @@ Built on [Devvit Web](https://developers.reddit.com/) with React, Hono, Tailwind
 
 ## How to play
 
-1. **Open today's post.** In the feed, the daily post (for example "Highball for Sat, Nov 28: make your calls on Sunday's weather") shows a card with today's three questions and where the crowd leans. Tap **Make your calls** to open the game:
-   - **Hometown:** "Will New York's high be over 54.5°F?"
-   - **Rain:** "Will Seattle get measurable rain on Sunday (midnight to midnight)?"
-   - **Steady:** "Will San Diego's high be over 73.5°F?"
+1. **Open today's post.** In the feed, the daily post (for example "Highball for Sat, Nov 28: make your calls on Sunday's weather") shows a card with today's three questions and where the crowd leans. Tap **Make your calls** to open the game. A subreddit with a hometown gets that city's question first:
+   - **Hometown:** "Will Chicago's high be over 39.5°F?"
+   - **Rain:** "Will Detroit get measurable rain on Monday (midnight to midnight)?"
+   - **Steady:** "Will Seattle's high be over 51.5°F?"
 2. **Make your calls.** Tap Over/Under or Yes/No on each card, or open a question to see the crowd chart first. One call per question, and it's locked once made.
 3. **Share it if you like.** On the Call locked screen, **Comment my call** posts your message as a comment on the post.
 4. **Come back for results.** Calls settle at 7am Eastern the morning after the weather. Today's results banner and the Results screen show how you and the crowds did.
@@ -110,7 +110,9 @@ Each game day, every city's question is built once from the NWS forecast for tom
   3. a time zone the day doesn't have yet (by UTC offset, so Detroit counts as Eastern)
   4. the rain question closest to 50%, the closest call. High lines all sit near a coin flip by design, so among them the pick is a daily shuffle that's the same for everyone.
 
-  A subreddit's hometown question comes next (see [TODO.md](TODO.md)).
+- **Hometown.** A mod can pick the subreddit's hometown in the app's settings (**Hometown city**, one of the 20 or **None**, the default). That city's question leads the subreddit's day, labeled Hometown, followed by the top two of the shared lineup; if the hometown is one of the shared three, the fourth fills in. Other subreddits see the same question under its usual label.
+  - The setting is read once per game day and fixed under `hometown:{date}` (`src/server/core/hometown.ts`), so a change shows from the next game day and never swaps out a question someone has already called.
+  - If NWS can't build the hometown's question when the day is fixed, that subreddit gets three shared questions for the day.
 - **Question type** is picked each day from the forecast. A city gets a rain question when the whole-day chance is between 20% and 80% (`RAIN_RANGE`), and a high-temperature question otherwise, so a city never gets a near-certain rain call.
 - **High lines** sit half a degree under the forecast high, so there's never a push. The forecast high is NWS's daytime high, raised if the hourly forecast has a warmer hour anywhere in the day, for example on a mild night before a front (`dayHigh`).
 - **Rain** covers the whole date, midnight to midnight. Its chance combines the daytime forecast block with half of each overnight block (`dayRainChance`).
@@ -134,7 +136,7 @@ Questions settle from the **NWS Daily Climate Report** (`src/server/core/climate
 - **The report's day** is midnight to midnight local standard time, so 1am to 1am during daylight saving. Highs and rain chances use the same window.
 - **Timing:** a game day settles at 7am Eastern two days after it started, once each final report is out. A question still waiting for its report is retried every hour.
 - **Catching up:** the job retries every unsettled game day from the past week (`SETTLE_WINDOW_DAYS`). NWS keeps only about a week of reports, so a day that leaves the window unsettled is logged as a warning ("leaves the settle window") and its calls stay unscored.
-- **Scoring** happens when results are read (`src/server/core/results.ts`), from the player's stored calls. Results also show how you, your subreddit's crowd and All Reddit did. A crowd counts as right when it leaned to the winning side at lock.
+- **Scoring** happens when results are read (`src/server/core/results.ts`), from the player's stored calls. Results also show how you, your subreddit's crowd and All Reddit did. A crowd counts as right when it leaned to the winning side at lock. Results cover the three questions the subreddit's day showed, in order, with the hometown first. Every city settles each day, though, so a call made in another subreddit still scores.
 
 ### Seasons and the leaderboard
 
@@ -147,7 +149,8 @@ A scheduled task runs at five past every hour, UTC (`scheduler.tasks.daily` in `
 1. Settles any game day from the past week that isn't settled yet, and adds settled days to seasons.
 2. Builds and freezes the question of any city not built yet, and the day's lineup once three are built.
 3. Creates the day's post once, stamped with its game day (`postData.gameDate`), and saves its id.
-4. Pins the day's post and unpins the one it pinned the day before. It takes the bottom-most free sticky slot, so a mod's own pin in the top slot stays. It pins each post once: if a mod unpins today's post, the job leaves it alone.
+4. Fixes the subreddit's hometown for the day from its setting.
+5. Pins the day's post and unpins the one it pinned the day before. It takes the bottom-most free sticky slot, so a mod's own pin in the top slot stays. It pins each post once: if a mod unpins today's post, the job leaves it alone.
 
 Every step is skipped once done, so extra runs are harmless, and a run that hits an NWS or Reddit error is retried an hour later. The post goes up even if NWS is down. Installing the app runs the same job, so a new subreddit gets today's post right away. The **Create a new post** mod menu item still makes an extra, undated post on demand.
 
@@ -198,6 +201,7 @@ Both use the per-subreddit `redis` for now, so All Reddit counts only the curren
 | Key | Type | Contents |
 | --- | --- | --- |
 | `questions:{date}:cities` | hash | Question id → frozen question, one per city |
+| `hometown:{date}` | string | The city id leading the subreddit's day, or `none` (install store) |
 | `lineup:{date}` | string | Question ids, ranked; the first three are shown |
 | `questions:{date}` | string | A day's three questions, from before the 20 cities (read only) |
 | `calls:{date}:{userId}` | hash | questionId → call |
@@ -244,6 +248,7 @@ Highball uses the [National Weather Service API](https://www.weather.gov/documen
 ## Operations
 
 - **Server logs:** `npx devvit logs highball_daily_dev --since 2h`. The daily job logs a `Task daily:` line each run, plus warnings for questions it couldn't build or days leaving the settle window.
+- **Hometown:** on the subreddit, open the app's settings (Mod Tools → Installed Apps → Highball → Settings) and pick **Hometown city**. It applies from the next game day.
 - **Playtest data** lives in the dev subreddit's Redis. Questions already saved for a game day aren't rebuilt, so forecast changes apply from the next game day.
 
 ## Known gaps

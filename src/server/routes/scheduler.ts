@@ -4,6 +4,7 @@ import { getDailyClimate } from '../core/climate';
 import { runDaily } from '../core/daily';
 import { createPost, pinner } from '../core/post';
 import { getForecast } from '../core/weather';
+import { readHometown } from '../settings';
 import { gameStore, installStore } from '../stores';
 
 // Paths match scheduler.tasks[].endpoint in devvit.json.
@@ -19,6 +20,7 @@ scheduler.post('/daily', async (c) => {
       climate: getDailyClimate,
       createPost,
       pinner,
+      hometownSetting: readHometown,
       now: new Date(),
     });
     console.log(`Task ${task.name}: ${JSON.stringify(result)}`);

@@ -13,6 +13,7 @@ import { formatShortDate, formatWeekday } from '../../shared/format.ts';
 import { addDays, GAME_TIME_ZONE, localDate } from '../../shared/time.ts';
 import type { ClimateSource } from './climate.ts';
 import { gameDayTimes } from './gameDay.ts';
+import { fixDayHometown, type HometownSetting } from './hometown.ts';
 import { buildDay, CITIES, DAY_SIZE, type Forecaster } from './questions.ts';
 import { scoreDay } from './season.ts';
 import { settleDay, type SettleResult } from './settle.ts';
@@ -76,6 +77,8 @@ export type DailyDeps = {
   climate: ClimateSource;
   createPost: PostCreator;
   pinner: PostPinner;
+  // The subreddit's hometown setting (core/hometown.ts); none when left out.
+  hometownSetting?: HometownSetting;
   now: Date;
 };
 
@@ -86,6 +89,8 @@ export type DailyResult = {
   postCreated: boolean;
   // Whether this run pinned the post (and unpinned the previous one).
   pinned: boolean;
+  // The city whose question leads this subreddit's day, or null.
+  hometown: string | null;
   settled: SettleResult[];
 };
 
@@ -104,6 +109,7 @@ export const runDaily = async ({
   climate,
   createPost,
   pinner,
+  hometownSetting = () => Promise.resolve(undefined),
   now,
 }: DailyDeps): Promise<DailyResult> => {
   const date = localDate(now, GAME_TIME_ZONE);
@@ -142,6 +148,15 @@ export const runDaily = async ({
     );
   }
   const questions = shown;
+  // Fixes the day's hometown now, while the lineup is fresh, so it doesn't
+  // wait for the first player.
+  const hometown = await fixDayHometown({
+    store,
+    installStore,
+    forecast,
+    setting: hometownSetting,
+    date,
+  });
 
   const existing = await getDailyPostId(installStore, date);
   const postId = existing ?? (await createPost(dailyPostTitle(date), date)).id;
@@ -156,6 +171,7 @@ export const runDaily = async ({
     postId,
     postCreated: !existing,
     pinned: await pinDailyPost(installStore, pinner, postId),
+    hometown,
     settled,
   };
 };
