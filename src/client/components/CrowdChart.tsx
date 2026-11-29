@@ -1,4 +1,5 @@
 import './CrowdChart.css';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   placeMarkers,
   plotArea,
@@ -51,19 +52,41 @@ export const CrowdChart = ({
   showLatest = false,
   timeTicks = [],
   pctTicks = [0, 50, 100],
-  box = DEFAULT_BOX,
+  box: givenBox = DEFAULT_BOX,
 }: CrowdChartProps) => {
+  // Draws at the width it's given, in real pixels, at a fixed height: on a
+  // wide screen the plot gets wider while text, dots and lines keep their size.
+  const ref = useRef<SVGSVGElement>(null);
+  const [width, setWidth] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    if (!svg) return;
+    const measure = () => {
+      const next = Math.round(svg.getBoundingClientRect().width);
+      if (next > 0) setWidth(next);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, []);
+  const box = width ? { ...givenBox, width } : givenBox;
   const area = plotArea(box);
   const mid = yForPct(area, 50);
   const primary = series.find((s) => s.emphasis === 'primary');
-  const latest = showLatest ? primary?.points[primary.points.length - 1] : undefined;
+  const latest = showLatest
+    ? primary?.points[primary.points.length - 1]
+    : undefined;
   const latestXY = latest ? pointXY(area, range, latest) : null;
   const youXY = you ? pointXY(area, range, you.marker) : null;
 
   return (
     <svg
+      ref={ref}
       data-component="crowd-chart"
       viewBox={`0 0 ${box.width} ${box.height}`}
+      style={{ height: box.height }}
       role="img"
       aria-label={ariaLabel}
     >
@@ -73,7 +96,9 @@ export const CrowdChart = ({
             x={area.left}
             y={outcome.winningSide === 'yes' ? area.top : mid}
             width={area.right - area.left}
-            height={outcome.winningSide === 'yes' ? mid - area.top : area.bottom - mid}
+            height={
+              outcome.winningSide === 'yes' ? mid - area.top : area.bottom - mid
+            }
           />
           <text
             x={area.left + 8}
@@ -110,7 +135,13 @@ export const CrowdChart = ({
 
       <g data-part="markers">
         {placeMarkers(area, range, markers).map((m) => (
-          <circle key={`${m.at}-${m.side}-${m.x}`} data-side={m.side} cx={m.x} cy={m.y} r={3.5} />
+          <circle
+            key={`${m.at}-${m.side}-${m.x}`}
+            data-side={m.side}
+            cx={m.x}
+            cy={m.y}
+            r={3.5}
+          />
         ))}
       </g>
 
@@ -124,7 +155,9 @@ export const CrowdChart = ({
           <text
             x={youXY.x}
             y={Math.max(area.top + 12, youXY.y - 16)}
-            textAnchor={youXY.x > (area.left + area.right) / 2 ? 'end' : 'start'}
+            textAnchor={
+              youXY.x > (area.left + area.right) / 2 ? 'end' : 'start'
+            }
           >
             {you.label}
           </text>

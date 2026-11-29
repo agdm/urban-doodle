@@ -1,8 +1,8 @@
 /* --chart-primary (set by a parent such as CrowdPanel) colors the main line. */
 [data-component='crowd-chart'] {
   display: block;
+  /* The height is set inline from the chart's box; the width fills the parent. */
   width: 100%;
-  height: auto;
   overflow: visible;
 }
 
