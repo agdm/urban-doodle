@@ -168,7 +168,7 @@ Messages are 1–500 characters. Each call can be shared once, and a failed post
 
 | Endpoint | What it returns or does |
 | --- | --- |
-| `GET /api/splash` | The feed card's data: each question's short label and crowd lean, players today, the lock time, your rank, and `pastPost` for an old post |
+| `GET /api/splash` | The feed card's data: each question's short label, crowd lean and your side, players today, the lock time, your rank, and `pastPost` for an old post |
 | `GET /api/today` | Today's questions, crowds, your calls (and which you've shared), your season stats and yesterday's results. For an old post, also `pastPost`. |
 | `GET /api/question/:id` | One question with both crowds and their trend lines |
 | `GET /api/results` | Your results for the latest settled day; `?date=YYYY-MM-DD` for an earlier one |
@@ -239,7 +239,7 @@ Highball uses the [National Weather Service API](https://www.weather.gov/documen
 
 ## Client
 
-- **Splash** (`src/client/splash.tsx`): the card in the feed, from the design's splash board. It makes one small request (`GET /api/splash`) so it loads quickly for everyone scrolling past. The two crowd lines fill whatever height the post has, so it fits Devvit's inline heights without overflowing. On an old daily post it says "This was Wednesday's game" and its button opens that day's results.
+- **Splash** (`src/client/splash.tsx`): the card in the feed, from the design's splash board. It makes one small request (`GET /api/splash`) so it loads quickly for everyone scrolling past. The two crowd lines fill whatever height the post has, so it fits Devvit's inline heights without overflowing. Its button reads **Make your calls**, or **View your calls** once you've called all of today's questions, and the card refreshes when you come back from the game. On an old daily post it says "This was Wednesday's game" and its button opens that day's results.
 - **Screens** (`src/client/screens/`) each take one API response type plus callbacks. `game.tsx` holds the current view and loads each one's data with `hooks/useRemote.ts`, showing a loading screen, then the screen or an error with **Try again**.
 - **Components** (`src/client/components/`) are driven by props only, with no fetching and no app state. Parents compute game values with `src/shared/scoring.ts`; text comes from `src/shared/format.ts` and chart math from `src/shared/chartGeometry.ts`.
 - **Styling:** design tokens (colors, fonts, radii) live in a Tailwind `@theme` block in `src/client/index.css`, usable as CSS variables (`var(--color-over)`) and as Tailwind utilities. Each component's stylesheet targets its `data-component`, `data-part` and `data-*` attributes. A parent can recolor a chart with `--chart-primary`.

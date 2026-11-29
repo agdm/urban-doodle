@@ -153,6 +153,8 @@ export type SplashQuestion = {
   label: string;
   kind: Question['kind'];
   yesPct: number;
+  // The viewer's side, once they've called it.
+  yourSide?: Side;
 };
 
 export type SplashResponse = {

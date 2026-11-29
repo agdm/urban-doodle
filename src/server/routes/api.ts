@@ -166,12 +166,16 @@ export const createApi = ({
       date,
       weatherDate,
       closesAt,
-      questions: day.today.questions.map(({ question, yesPct }) => ({
-        id: question.id,
-        label: formatQuestionLabel(question),
-        kind: question.kind,
-        yesPct,
-      })),
+      questions: day.today.questions.map(({ question, yesPct }) => {
+        const call = day.today.calls.find((c) => c.questionId === question.id);
+        return {
+          id: question.id,
+          label: formatQuestionLabel(question),
+          kind: question.kind,
+          yesPct,
+          ...(call ? { yourSide: call.side } : {}),
+        };
+      }),
       playersToday: await countPlayers(store, date),
       ...(stats.rank ? { rank: stats.rank } : {}),
       ...(await pastPost(date)),

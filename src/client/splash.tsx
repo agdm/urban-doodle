@@ -2,7 +2,7 @@ import './index.css';
 import './splash.css';
 
 import { requestExpandedMode } from '@devvit/web/client';
-import { StrictMode, type MouseEvent } from 'react';
+import { StrictMode, useEffect, type MouseEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { SplashQuestion, SplashResponse } from '../shared/api';
 import {
@@ -87,8 +87,26 @@ const Meta = ({ splash }: { splash: SplashResponse }) => (
 );
 
 export const Splash = () => {
-  const { remote } = useRemote('splash', fetchSplash);
+  const { remote, reload } = useRemote('splash', fetchSplash);
   const splash = remote.status === 'ready' ? remote.data : null;
+
+  // Coming back from the game, refresh in place so the card shows the calls
+  // just made.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') reload();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [reload]);
+  const allCalled =
+    !!splash &&
+    splash.questions.length > 0 &&
+    splash.questions.every((q) => q.yourSide !== undefined);
   const past = splash?.pastPost;
   const open = (e: MouseEvent) => requestExpandedMode(e.nativeEvent, 'game');
 
@@ -104,7 +122,9 @@ export const Splash = () => {
     ? past.settled
       ? `See ${formatWeekday(past.date)}'s results`
       : `See ${formatWeekday(past.date)}'s game`
-    : 'Make your calls';
+    : allCalled
+      ? 'View your calls'
+      : 'Make your calls';
 
   return (
     <main data-screen="splash">

@@ -610,6 +610,33 @@ test('GET /splash gives the feed card its questions, lean, players and lock', as
   assert.equal(splash.pastPost, undefined);
 });
 
+test('GET /splash says which side the viewer took on each question', async () => {
+  const { api } = setup();
+  const sides = async () => {
+    const splash: SplashResponse = await (await api.request('/splash')).json();
+    return splash.questions.map((q) => [q.id, q.yourSide]);
+  };
+  assert.deepEqual(await sides(), [
+    ['q-nyc', undefined],
+    ['q-sea', undefined],
+    ['q-san', undefined],
+  ]);
+  await postCall(api, { questionId: 'q-nyc', side: 'no' });
+  assert.deepEqual(await sides(), [
+    ['q-nyc', 'no'],
+    ['q-sea', undefined],
+    ['q-san', undefined],
+  ]);
+  // All three called: the card's button reads "View your calls".
+  await postCall(api, { questionId: 'q-sea', side: 'yes' });
+  await postCall(api, { questionId: 'q-san', side: 'yes' });
+  assert.deepEqual(await sides(), [
+    ['q-nyc', 'no'],
+    ['q-sea', 'yes'],
+    ['q-san', 'yes'],
+  ]);
+});
+
 test("GET /splash marks an earlier day's post", async () => {
   const api = createApi({
     store: memoryStore(),
