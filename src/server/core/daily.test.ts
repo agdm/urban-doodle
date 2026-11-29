@@ -228,6 +228,8 @@ test('runDaily warns when a game day leaves the window unsettled', async () => {
       "Game day 2026-11-13 leaves the settle window with q-nyc, q-san, q-sea unsettled; those calls won't be scored",
     ]
   );
+  // Its last run scores what settled (nothing here) and closes the day.
+  assert.equal(await s.store.get('scored:2026-11-13'), '0');
 });
 
 test("runDaily pins each day's post in place of the one before", async () => {

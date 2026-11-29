@@ -140,7 +140,7 @@ Questions settle from the **NWS Daily Climate Report** (`src/server/core/climate
 
 ### Seasons and the leaderboard
 
-Once all of a game day's questions have settled, the daily job adds each player's points for that day to their season (`src/server/core/season.ts`). It sets each month's leaderboards to the recomputed total, so scoring a day twice changes nothing. Usernames are saved with each call, so the leaderboard needs no Reddit lookups.
+Once the questions a player called have settled, the daily job adds their points for that day to their season (`src/server/core/season.ts`). A late report for a city they didn't call doesn't hold them up. If a report never comes, the day's last run in the settle window scores everyone on what did settle, the same as Results shows. It sets each month's leaderboards to the recomputed total, so scoring a day twice changes nothing. Usernames are saved with each call, so the leaderboard needs no Reddit lookups.
 
 ### The daily job
 

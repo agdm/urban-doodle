@@ -78,29 +78,48 @@ export const recordDay = async (
   return total;
 };
 
-// Scores every player of game day `date` once all its questions have settled.
-// Resolves to how many players were scored (0 when not ready or already done).
-export const scoreDay = async (store: Store, date: string): Promise<number> => {
+// Adds game day `date` to each player's season once the questions they
+// called have settled; a city nobody called (or someone else's late report)
+// doesn't hold them up. On the day's last chance (`final`, when it leaves the
+// settle window) everyone is scored on what did settle, as Results shows it.
+// The day is marked done once every player is in; re-scoring a player sets the
+// same total, so hourly runs are safe. Resolves to how many players this run
+// scored (0 when nothing is ready or the day is already done).
+export const scoreDay = async (
+  store: Store,
+  date: string,
+  { final = false }: { final?: boolean } = {}
+): Promise<number> => {
   if (await store.get(scoredKey(date))) return 0;
   const [questions, settlements] = await Promise.all([
     getStoredQuestions(store, date),
     getSettlements(store, date),
   ]);
-  if (questions.length === 0 || settlements.length < questions.length) return 0;
+  if (questions.length === 0) return 0;
+  if (settlements.length === 0 && !final) return 0;
+  const settled = new Set(settlements.map((x) => x.questionId));
   const players = Object.entries(await getPlayers(store, date));
+  let scoredNow = 0;
+  let waiting = 0;
   for (const [userId, subreddit] of players) {
-    const scored = scoreCalls(
-      questions,
-      await getCalls(store, date, userId),
-      settlements
+    const calls = await getCalls(store, date, userId);
+    if (!final && calls.some((c) => !settled.has(c.questionId))) {
+      waiting += 1;
+      continue;
+    }
+    const points = scoreCalls(questions, calls, settlements).reduce(
+      (sum, s) => sum + s.points,
+      0
     );
-    const points = scored.reduce((sum, s) => sum + s.points, 0);
     await recordDay(store, userId, subreddit, date, points);
+    scoredNow += 1;
   }
-  await store.set(scoredKey(date), String(players.length), {
-    expiration: new Date(Date.now() + KEEP_SECONDS * 1000),
-  });
-  return players.length;
+  if (waiting === 0) {
+    await store.set(scoredKey(date), String(players.length), {
+      expiration: new Date(Date.now() + KEEP_SECONDS * 1000),
+    });
+  }
+  return scoredNow;
 };
 
 // Game days played in a row, counting back from today. A day not played yet

@@ -131,8 +131,9 @@ export const runDaily = async ({
           `Game day ${day} leaves the settle window with ${result.waiting.join(', ')} unsettled; those calls won't be scored`
         );
       }
-      // Adds each player's points to their season once the whole day settled.
-      await scoreDay(store, day);
+      // Adds each player's points to their season once their calls settled;
+      // on the day's last run in the window, whatever settled counts.
+      await scoreDay(store, day, { final: back === SETTLE_WINDOW_DAYS + 1 });
     } catch (err) {
       console.error(`Settling ${day} failed`, err);
     }

@@ -259,3 +259,68 @@ test("the last game days of a month land in the next month's season, which is on
     [29]
   );
 });
+
+// The climate reports, except `late` sites, which aren't out yet.
+const climateWithout =
+  (...late: string[]): ClimateSource =>
+  (site, date) =>
+    late.includes(site) ? Promise.resolve(null) : climate(site, date);
+
+test("scoreDay doesn't wait on a city nobody called", async () => {
+  const store = memoryStore();
+  await getQuestions(store, forecast, DATE);
+  await call(store, 't2_alice', 'q-nyc', 'no');
+  // San Diego's report is late, but nobody called San Diego.
+  await settleDay(store, climateWithout('SAN'), DATE, SETTLED);
+  assert.equal(await scoreDay(store, DATE), 1);
+  assert.equal(await store.get(`scored:${DATE}`), '1');
+});
+
+test('scoreDay scores each player once their own calls settle', async () => {
+  const store = memoryStore();
+  await getQuestions(store, forecast, DATE);
+  await call(store, 't2_alice', 'q-nyc', 'no'); // right: +55
+  await call(store, 't2_bob', 'q-san', 'no'); // wrong: -45
+  const me = (userId: string) => ({ userId, subreddit: 'nyc' });
+
+  // San Diego is late: Alice is scored, Bob waits, the day isn't done.
+  await settleDay(store, climateWithout('SAN'), DATE, SETTLED);
+  assert.equal(await scoreDay(store, DATE), 1);
+  assert.equal(await store.get(`scored:${DATE}`), undefined);
+  assert.equal(
+    (await getStats(store, me('t2_alice'), SETTLED)).seasonPoints,
+    55
+  );
+  assert.equal((await getStats(store, me('t2_bob'), SETTLED)).seasonPoints, 0);
+
+  // San Diego comes in: Bob is scored, Alice keeps the same total.
+  await settleDay(store, climate, DATE, SETTLED);
+  assert.equal(await scoreDay(store, DATE), 2);
+  assert.equal(
+    (await getStats(store, me('t2_alice'), SETTLED)).seasonPoints,
+    55
+  );
+  assert.equal(
+    (await getStats(store, me('t2_bob'), SETTLED)).seasonPoints,
+    -45
+  );
+  assert.equal(await scoreDay(store, DATE), 0);
+});
+
+test("scoreDay's final pass counts what settled when a report never comes", async () => {
+  const store = memoryStore();
+  await getQuestions(store, forecast, DATE);
+  await call(store, 't2_alice', 'q-nyc', 'no'); // right: +55
+  await call(store, 't2_alice', 'q-san', 'yes'); // never settles
+  await settleDay(store, climateWithout('SAN'), DATE, SETTLED);
+  assert.equal(await scoreDay(store, DATE), 0);
+
+  assert.equal(await scoreDay(store, DATE, { final: true }), 1);
+  const alice = await getStats(
+    store,
+    { userId: 't2_alice', subreddit: 'nyc' },
+    SETTLED
+  );
+  assert.equal(alice.seasonPoints, 55);
+  assert.equal(await store.get(`scored:${DATE}`), '1');
+});
