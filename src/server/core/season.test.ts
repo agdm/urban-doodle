@@ -9,6 +9,7 @@ import {
   getStats,
   recordDay,
   scoreDay,
+  currentSeason,
   seasonOf,
   streakDays,
 } from './season.ts';
@@ -65,9 +66,19 @@ const call = (
     now: new Date(`${date}T20:00:00Z`),
   });
 
-test('seasonOf is the calendar month of the game day', () => {
-  assert.equal(seasonOf('2026-11-30'), '2026-11');
-  assert.equal(seasonOf('2026-12-01'), '2026-12');
+test('seasonOf is the month a game day settles in', () => {
+  // Settles 7am Nov 30: November.
+  assert.equal(seasonOf('2026-11-28'), '2026-11');
+  // The last two game days of a month settle on the 1st and 2nd.
+  assert.equal(seasonOf('2026-11-29'), '2026-12');
+  assert.equal(seasonOf('2026-11-30'), '2026-12');
+  assert.equal(seasonOf('2026-12-31'), '2027-01');
+});
+
+test('currentSeason is this month, Eastern', () => {
+  // 11pm Eastern on Nov 30 is already Dec 1 in UTC.
+  assert.equal(currentSeason(new Date('2026-12-01T04:00:00Z')), '2026-11');
+  assert.equal(currentSeason(new Date('2026-12-01T05:00:00Z')), '2026-12');
 });
 
 test('recordDay sets the day and totals the month, so running twice is safe', async () => {
@@ -75,8 +86,8 @@ test('recordDay sets the day and totals the month, so running twice is safe', as
   assert.equal(await recordDay(store, 't2_a', 'nyc', '2026-11-12', 40), 40);
   assert.equal(await recordDay(store, 't2_a', 'nyc', '2026-11-13', -10), 30);
   assert.equal(await recordDay(store, 't2_a', 'nyc', '2026-11-13', -10), 30);
-  // A December day starts December's season.
-  assert.equal(await recordDay(store, 't2_a', 'nyc', '2026-12-01', 25), 25);
+  // Nov 29 settles Dec 1, so it starts December's season.
+  assert.equal(await recordDay(store, 't2_a', 'nyc', '2026-11-29', 25), 25);
 });
 
 test('streakDays counts days played in a row, and today only once played', () => {
@@ -224,4 +235,27 @@ test('getLeaderboard adds your own row when you are below the top 25', async () 
   );
   assert.equal(december.players, 0);
   assert.deepEqual(december.top, []);
+});
+
+test("the last game days of a month land in the next month's season, which is on screen when they settle", async () => {
+  const store = memoryStore();
+  await recordDay(store, 't2_alice', 'nyc', '2026-11-28', 10);
+  await recordDay(store, 't2_alice', 'nyc', '2026-11-29', 29);
+  const me = { userId: 't2_alice', subreddit: 'nyc' };
+
+  // Nov 30, 9am: Nov 28 just settled into November.
+  const nov = await getStats(store, me, new Date('2026-11-30T14:00:00Z'));
+  assert.equal(nov.seasonPoints, 10);
+
+  // Dec 1, 9am: Nov 29 just settled, and counts toward December.
+  const at = new Date('2026-12-01T14:00:00Z');
+  const dec = await getStats(store, me, at);
+  assert.equal(dec.seasonPoints, 29);
+  assert.equal(dec.rank?.position, 1);
+  const board = await getLeaderboard(store, me, at);
+  assert.equal(board.season, '2026-12');
+  assert.deepEqual(
+    board.top.map((e) => e.points),
+    [29]
+  );
 });

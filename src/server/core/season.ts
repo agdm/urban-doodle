@@ -1,6 +1,7 @@
 // Season points, streaks and the season leaderboard. A season is a calendar
-// month of game days (Eastern); a day's points count toward the month of the
-// game day, even when they settle on the 1st of the next month.
+// month (Eastern), and a game day's points count toward the month they settle
+// in (7am two days later), so points always land in the season on screen: the
+// last two game days of November count toward December.
 //
 // Keys:
 //   points:{userId}   hash  game date -> that day's settled points
@@ -20,6 +21,7 @@ import {
   getPlayers,
   type Viewer,
 } from './calls.ts';
+import { gameDayTimes } from './gameDay.ts';
 import { getStoredQuestions } from './questions.ts';
 import { getSettlements, scoreCalls } from './settle.ts';
 import type { Store } from './store.ts';
@@ -31,7 +33,13 @@ const boardKey = (month: string, sub?: string) =>
   sub ? `board:${month}:r/${sub}` : `board:${month}`;
 const scoredKey = (date: string) => `scored:${date}`;
 
-export const seasonOf = (date: string): string => date.slice(0, 7);
+// The season (YYYY-MM) game day `date` counts toward: the month it settles in.
+export const seasonOf = (date: string): string =>
+  localDate(new Date(gameDayTimes(date).settlesAt), GAME_TIME_ZONE).slice(0, 7);
+
+// The season on screen now: this month, Eastern.
+export const currentSeason = (now: Date): string =>
+  localDate(now, GAME_TIME_ZONE).slice(0, 7);
 
 // Points per game day, read back as numbers.
 const getDayPoints = async (
@@ -115,7 +123,7 @@ export const getStats = async (
 ): Promise<PlayerStats> => {
   if (!viewer.userId) return { seasonPoints: 0, streakDays: 0 };
   const today = localDate(now, GAME_TIME_ZONE);
-  const month = seasonOf(today);
+  const month = currentSeason(now);
   const [days, played, rank, size] = await Promise.all([
     getDayPoints(store, viewer.userId),
     getDaysPlayed(store, viewer.userId),
@@ -146,7 +154,7 @@ export const getLeaderboard = async (
   viewer: Viewer,
   now: Date
 ): Promise<LeaderboardResponse> => {
-  const season = seasonOf(localDate(now, GAME_TIME_ZONE));
+  const season = currentSeason(now);
   const key = boardKey(season, viewer.subreddit);
   const [top, players, ascRank] = await Promise.all([
     store.zRange(key, 0, TOP - 1, { by: 'rank', reverse: true }),
