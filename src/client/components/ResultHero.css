@@ -56,5 +56,6 @@
 
 [data-component='result-hero'] [data-part='summary'] {
   font-size: 14px;
-  color: var(--color-line-soft);
+  /* An always-dark token: the hero stays dark in both themes. */
+  color: var(--color-night-muted);
 }
