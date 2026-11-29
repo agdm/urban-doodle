@@ -43,7 +43,7 @@ export const hometownQuestion: Question = {
   rule: { metric: 'highTemp', comparison: 'gt', value: 52.5, unit: 'F' },
   forecast: { value: 53, unit: 'F' },
   prompt: 'High over 52.5°F?',
-  headline: "Will New York's high be over 52.5°F?",
+  headline: "Will the high in New York be over 52.5°F?",
   note: 'a cold front arrives late afternoon',
   ...times,
 };
@@ -70,7 +70,7 @@ export const sanDiegoQuestion: Question = {
   rule: { metric: 'highTemp', comparison: 'gt', value: 67.5, unit: 'F' },
   forecast: { value: 68, unit: 'F' },
   prompt: 'High over 67.5°F?',
-  headline: "Will San Diego's high be over 67.5°F?",
+  headline: "Will the high in San Diego be over 67.5°F?",
   ...times,
 };
 

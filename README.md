@@ -7,9 +7,9 @@ Built on [Devvit Web](https://developers.reddit.com/) with React, Hono, Tailwind
 ## How to play
 
 1. **Open today's post.** In the feed, the daily post (for example "Highball for Sat, Nov 28: make your calls on Sunday's weather") shows a card with today's three questions and where the crowd leans. Tap **Make your calls** to open the game. A subreddit with a hometown gets that city's question first:
-   - **Hometown:** "Will Chicago's high be over 39.5°F?"
+   - **Hometown:** "Will the high in Chicago be over 39.5°F?"
    - **Rain:** "Will Detroit get measurable rain on Monday (midnight to midnight)?"
-   - **Steady:** "Will Seattle's high be over 51.5°F?"
+   - **Steady:** "Will the high in Seattle be over 51.5°F?"
 2. **Make your calls.** Tap Over/Under or Yes/No on each card, or open a question to see the crowd chart first. One call per question, and it's locked once made.
 3. **Share it if you like.** On the Call locked screen, **Comment my call** posts your message as a comment on the post.
 4. **Come back for results.** Calls settle at 7am Eastern the morning after the weather. Today's results banner and the Results screen show how you and the crowds did.
@@ -161,7 +161,7 @@ Every step is skipped once done, so extra runs are harmless, and a run that hits
 
 > Front's coming in early. Taking the Under.
 >
-> ^(My Highball call: Will New York's high be over 54.5°F? Under at 45)
+> ^(My Highball call: Will the high in New York be over 54.5°F? Under at 45)
 
 Messages are 1–500 characters. Each call can be shared once, and a failed post can be retried. Today's response lists the calls you've shared, so the box stays "Comment posted" after a reload.
 

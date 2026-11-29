@@ -97,7 +97,7 @@ const question: Question = {
   rule: { metric: 'highTemp', comparison: 'gt', value: 48.5, unit: 'F' },
   forecast: { value: 49, unit: 'F' },
   prompt: 'High over 48.5°F?',
-  headline: "Will Denver's high be over 48.5°F?",
+  headline: 'Will the high in Denver be over 48.5°F?',
   opensAt: '2026-11-13T14:00:00Z',
   closesAt: '2026-11-14T07:00:00Z',
   settlesAt: '2026-11-15T12:00:00Z',

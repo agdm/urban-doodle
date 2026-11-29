@@ -68,7 +68,7 @@ test('buildQuestion sets the line half a degree under the forecast high', () => 
     unit: 'F',
   });
   assert.deepEqual(q?.forecast, { value: 53, unit: 'F' });
-  assert.equal(q?.headline, "Will New York's high be over 52.5°F?");
+  assert.equal(q?.headline, 'Will the high in New York be over 52.5°F?');
   assert.equal(q?.note, 'mostly sunny');
   assert.equal(q?.weatherDate, '2026-11-14');
   assert.equal(q?.closesAt, times.closesAt);
@@ -190,7 +190,7 @@ test('buildQuestion raises the high line for a warmer hour outside the daytime b
   });
   assert.equal(early?.rule.value, 56.5);
   assert.deepEqual(early?.forecast, { value: 57, unit: 'F' });
-  assert.equal(early?.headline, "Will New York's high be over 56.5°F?");
+  assert.equal(early?.headline, 'Will the high in New York be over 56.5°F?');
 
   // An hourly peak under the daytime high leaves the daytime high.
   const lowHours = buildQuestion(nyc, times, {
@@ -437,4 +437,11 @@ test('a hometown leads the day, labeled hometown, followed by the top of the lin
   // A past day reads the same set back without building anything.
   assert.deepEqual(await getDayQuestions(store, DATE, 'msp'), home);
   assert.deepEqual(await getDayQuestions(store, DATE, null), shared);
+});
+
+test('high headlines read "the high in" for every city, New Orleans included', () => {
+  const orleans = cityStation('nol');
+  assert.ok(orleans);
+  const q = buildQuestion(orleans, times, blocks(week(57)));
+  assert.equal(q?.headline, 'Will the high in New Orleans be over 56.5°F?');
 });

@@ -355,7 +355,10 @@ test('Today and the question screen show the questions built from the NWS foreca
 
   const today: TodayResponse = await (await api.request('/today')).json();
   const nyc = today.questions.find((q) => q.question.id === 'q-nyc');
-  assert.equal(nyc?.question.headline, "Will New York's high be over 46.5°F?");
+  assert.equal(
+    nyc?.question.headline,
+    'Will the high in New York be over 46.5°F?'
+  );
   assert.equal(nyc?.question.note, 'rain');
 
   const detail: QuestionResponse = await (
@@ -552,7 +555,7 @@ test('POST /share posts your message and your real call as a comment, once', asy
     {
       postId: 't3_post',
       // The sample question's line, and the price the server set (62% Over).
-      text: "Under all day\n\n^(My Highball call: Will New York's high be over 52.5°F? Under at 38)",
+      text: 'Under all day\n\n^(My Highball call: Will the high in New York be over 52.5°F? Under at 38)',
     },
   ]);
 

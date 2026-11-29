@@ -293,7 +293,7 @@ export const buildQuestion = (
     rule: { metric: 'highTemp', comparison: 'gt', value: line, unit: 'F' },
     forecast: { value: high, unit: 'F' },
     prompt: `High over ${line}°F?`,
-    headline: `Will ${city.name}'s high be over ${line}°F?`,
+    headline: `Will the high in ${city.name} be over ${line}°F?`,
   };
 };
 
