@@ -98,6 +98,8 @@ export type Rank = {
 
 export type PlayerStats = {
   seasonPoints: number;
+  // Every settled day's points, across all seasons.
+  allTimePoints: number;
   streakDays: number;
   rank?: Rank;
 };

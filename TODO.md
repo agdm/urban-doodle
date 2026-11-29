@@ -42,7 +42,7 @@
 - [x] Your snoovatar on the chart at your call (Locked and Results), with a plain dot when there's none or the image fails
 - [x] Confirm on Reddit that snoovatar images load inside the post (they do; no server proxy needed)
 - [x] Other players' snoovatars on the call dots (saved with each call; plain dot without one)
-- [ ] All-time points total next to the monthly one (probably on Results)
+- [x] All-time points total (`allTimePoints` in the stats, shown on the Results header)
 - [ ] Refresh a Today card's crowd % and players-today count after calling from the card
 - [ ] Headline wording: "the high in New Orleans" instead of "New Orleans's high"
 - [ ] Feed card button for partial calls: "Finish your calls (1 of 3)"

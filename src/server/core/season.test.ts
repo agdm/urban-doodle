@@ -145,10 +145,10 @@ test('getStats counts the streak through today and gives a new player zeros', as
     { userId: 't2_alice', subreddit: 'nyc' },
     friday
   );
-  assert.deepEqual(stats, { seasonPoints: 0, streakDays: 2 });
+  assert.deepEqual(stats, { seasonPoints: 0, allTimePoints: 0, streakDays: 2 });
   assert.deepEqual(
     await getStats(store, { userId: null, subreddit: 'nyc' }, friday),
-    { seasonPoints: 0, streakDays: 0 }
+    { seasonPoints: 0, allTimePoints: 0, streakDays: 0 }
   );
 });
 
@@ -323,4 +323,19 @@ test("scoreDay's final pass counts what settled when a report never comes", asyn
   );
   assert.equal(alice.seasonPoints, 55);
   assert.equal(await store.get(`scored:${DATE}`), '1');
+});
+
+test('getStats totals every settled day across seasons as all-time points', async () => {
+  const store = memoryStore();
+  await recordDay(store, 't2_alice', 'nyc', '2026-10-20', 40);
+  await recordDay(store, 't2_alice', 'nyc', '2026-11-12', -15);
+  await recordDay(store, 't2_alice', 'nyc', '2026-11-13', 30);
+  const stats = await getStats(
+    store,
+    { userId: 't2_alice', subreddit: 'nyc' },
+    new Date('2026-11-16T14:00:00Z')
+  );
+  // November is the two November days; all time adds October's too.
+  assert.equal(stats.seasonPoints, 15);
+  assert.equal(stats.allTimePoints, 55);
 });

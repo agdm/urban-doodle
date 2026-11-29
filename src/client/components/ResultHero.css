@@ -50,7 +50,8 @@
   color: var(--color-over-light);
 }
 
-[data-component='result-hero'] [data-part='rank'] {
+[data-component='result-hero'] [data-part='rank'],
+[data-component='result-hero'] [data-part='all-time'] {
   color: var(--color-night-muted);
 }
 

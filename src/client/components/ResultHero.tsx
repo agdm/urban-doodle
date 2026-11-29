@@ -1,5 +1,5 @@
 import './ResultHero.css';
-import { formatScope } from '../../shared/format';
+import { formatCount, formatScope } from '../../shared/format';
 import type { DayTally } from '../../shared/scoring';
 import type { PlayerStats } from '../../shared/types';
 import { SignedPoints } from './SignedPoints';
@@ -12,7 +12,12 @@ export type ResultHeroProps = {
   summary: string;
 };
 
-export const ResultHero = ({ eyebrow, tally, stats, summary }: ResultHeroProps) => (
+export const ResultHero = ({
+  eyebrow,
+  tally,
+  stats,
+  summary,
+}: ResultHeroProps) => (
   <header data-component="result-hero">
     <p data-part="eyebrow">{eyebrow}</p>
     <div data-part="score">
@@ -26,6 +31,9 @@ export const ResultHero = ({ eyebrow, tally, stats, summary }: ResultHeroProps) 
             #{stats.rank.position} in {formatScope(stats.rank.scope)}
           </span>
         ) : null}
+        <span data-part="all-time">
+          {formatCount(stats.allTimePoints)} pts all time
+        </span>
       </div>
     </div>
     <p data-part="summary">{summary}</p>

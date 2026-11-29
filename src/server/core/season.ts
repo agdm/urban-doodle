@@ -4,7 +4,8 @@
 // last two game days of November count toward December.
 //
 // Keys:
-//   points:{userId}   hash  game date -> that day's settled points
+//   points:{userId}   hash  game date -> that day's settled points (all seasons;
+//                           kept 400 days past the player's last scored day)
 //   board:{month}           zset  userId -> season points, All Reddit (YYYY-MM)
 //   board:{month}:r/{sub}   zset  the same, for players who played from r/{sub}
 //   scored:{date}     string  set once a game day's players are all scored
@@ -140,7 +141,9 @@ export const getStats = async (
   viewer: Viewer,
   now: Date
 ): Promise<PlayerStats> => {
-  if (!viewer.userId) return { seasonPoints: 0, streakDays: 0 };
+  if (!viewer.userId) {
+    return { seasonPoints: 0, allTimePoints: 0, streakDays: 0 };
+  }
   const today = localDate(now, GAME_TIME_ZONE);
   const month = currentSeason(now);
   const [days, played, rank, size] = await Promise.all([
@@ -151,6 +154,7 @@ export const getStats = async (
   ]);
   return {
     seasonPoints: seasonTotal(days, month),
+    allTimePoints: Object.values(days).reduce((sum, points) => sum + points, 0),
     streakDays: streakDays(played, today),
     ...(rank === undefined
       ? {}

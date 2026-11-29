@@ -199,7 +199,11 @@ test('Today counts the players who called today and starts a new player at zero'
   const { api, as } = setup();
   const before: TodayResponse = await (await api.request('/today')).json();
   assert.equal(before.playersToday, 0);
-  assert.deepEqual(before.stats, { seasonPoints: 0, streakDays: 0 });
+  assert.deepEqual(before.stats, {
+    seasonPoints: 0,
+    allTimePoints: 0,
+    streakDays: 0,
+  });
   assert.equal(before.subRank, undefined);
 
   await postCall(api, { questionId: 'q-nyc', side: 'no' });

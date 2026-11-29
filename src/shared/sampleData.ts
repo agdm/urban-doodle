@@ -107,6 +107,7 @@ export const timeTicks = [
 
 export const playerStats: PlayerStats = {
   seasonPoints: 1240,
+  allTimePoints: 3815,
   streakDays: 5,
   rank: { position: 14, scope: { kind: 'subreddit', name: HOMETOWN_SUB } },
 };

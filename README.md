@@ -29,6 +29,7 @@ Every call earns a **+5 bonus** win or lose, so a player who keeps pace with the
 
 ### Seasons, streaks and the leaderboard
 
+- **All time:** the Results header also shows your all-time total, every settled day across all seasons (`allTimePoints`). Points are kept until 400 days after your last scored day.
 - **Season:** a calendar month. Points reset on the 1st, and each day's points count toward the month they settle in, so they always land in the season on screen. The last two game days of a month settle on the 1st and 2nd, so they count toward the next month (`seasonOf` in `src/server/core/season.ts`).
 - **Streak:** game days played in a row. Any call counts, and a bad weather day doesn't break it.
 - **Leaderboard:** tap **Leaderboard** on Today for this month's top 25 in your subreddit. Your own row is added after a gap when you're further down.
