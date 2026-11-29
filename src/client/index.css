@@ -85,4 +85,11 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
   }
+
+  /* On desktop and full screen the game sits in a centered phone-ish column.
+     The feed card (splash) fills its card instead. */
+  main[data-screen]:not([data-screen='splash']) {
+    max-width: 600px;
+    margin-inline: auto;
+  }
 }
