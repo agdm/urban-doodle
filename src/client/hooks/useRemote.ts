@@ -7,14 +7,17 @@ type Settled<T> = { key: string; attempt: number; remote: Remote<T> };
 
 /**
  * Loads `fetcher(key)` and reloads when `key` changes or `retry` is called.
+ * `reload` fetches again but keeps showing the current data until the new data
+ * arrives, for refreshing a screen in place.
  * `fetcher` must be a stable function, such as one defined at module level.
  * State is only set when a request settles, and stale responses are dropped.
  */
 export const useRemote = <T>(
   key: string,
   fetcher: (key: string) => Promise<T>
-): { remote: Remote<T>; retry: () => void } => {
+): { remote: Remote<T>; retry: () => void; reload: () => void } => {
   const [attempt, setAttempt] = useState(0);
+  const [quiet, setQuiet] = useState(false);
   const [settled, setSettled] = useState<Settled<T> | null>(null);
 
   useEffect(() => {
@@ -35,8 +38,21 @@ export const useRemote = <T>(
 
   const loading: Remote<T> = { status: 'loading' };
   const current =
-    settled && settled.key === key && settled.attempt === attempt
+    settled &&
+    settled.key === key &&
+    (settled.attempt === attempt ||
+      (quiet && settled.remote.status === 'ready'))
       ? settled.remote
       : loading;
-  return { remote: current, retry: () => setAttempt((n) => n + 1) };
+  return {
+    remote: current,
+    retry: () => {
+      setQuiet(false);
+      setAttempt((n) => n + 1);
+    },
+    reload: () => {
+      setQuiet(true);
+      setAttempt((n) => n + 1);
+    },
+  };
 };

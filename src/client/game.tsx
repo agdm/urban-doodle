@@ -1,6 +1,6 @@
 import './index.css';
 
-import { StrictMode, useState } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { navigateToPost, showToast } from '@devvit/web/client';
 import type { PastPost, TodayResponse } from '../shared/api';
@@ -74,14 +74,26 @@ const QuestionView = ({
   onCall,
   onShared,
 }: QuestionViewProps) => {
-  const { remote, retry } = useRemote(questionId, fetchQuestion);
+  const { remote, retry, reload } = useRemote(questionId, fetchQuestion);
+  const call = today.calls.find((c) => c.questionId === questionId);
+
+  // Once a call is made here (shown at once, then confirmed by the server),
+  // reload the question so its count, crowd % and trend include the call.
+  // Opening an already-called question doesn't count as a change.
+  const callAt = call?.at;
+  const seenCallAt = useRef(callAt);
+  useEffect(() => {
+    if (callAt === seenCallAt.current) return;
+    seenCallAt.current = callAt;
+    if (callAt) reload();
+  }, [callAt, reload]);
+
   if (remote.status !== 'ready') return pending(remote, 'this question', retry);
 
   const detail = remote.data;
   const order = today.questions;
   const index = order.findIndex((q) => q.question.id === questionId);
   const position = { index, total: order.length };
-  const call = today.calls.find((c) => c.questionId === questionId);
 
   if (!call) {
     return (
@@ -288,6 +300,7 @@ export const App = () => {
   if (view.screen === 'question') {
     return (
       <QuestionView
+        key={view.questionId}
         questionId={view.questionId}
         today={today}
         onBack={goToday}
