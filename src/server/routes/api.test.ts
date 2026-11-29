@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { threeCities } from '../core/threeCities.test.ts';
 import assert from 'node:assert/strict';
 import type {
   CallResponse,
@@ -26,7 +27,9 @@ const NOW = new Date('2026-11-13T23:00:00Z');
 const blocks = (periods: ForecastPeriod[]) => ({ periods, hourly: [] });
 
 // NWS is down: every question keeps its sample version.
-const noForecast: Forecaster = () => Promise.reject(new Error('offline'));
+// NWS has nothing for any city, so the day falls back to the sample questions.
+const noForecast: Forecaster = () =>
+  Promise.resolve({ periods: [], hourly: [] });
 
 const setup = (viewer: Viewer = { userId: 't2_alice', subreddit: 'nyc' }) => {
   const store = memoryStore();
@@ -91,7 +94,7 @@ test('GET /results is empty before any of your calls have settled', async () => 
 
 test('calls settle into Results and Today two days later', async () => {
   const store = memoryStore();
-  const forecast: Forecaster = (lat) =>
+  const forecast: Forecaster = threeCities((lat) =>
     Promise.resolve(
       blocks([
         {
@@ -105,7 +108,8 @@ test('calls settle into Results and Today two days later', async () => {
           shortForecast: 'Rain',
         },
       ])
-    );
+    )
+  );
   let at = NOW;
   const api = createApi({
     store,
@@ -135,11 +139,12 @@ test('calls settle into Results and Today two days later', async () => {
   assert.deepEqual(
     results.scored.map((s) => [s.question.id, s.call.price, s.points]),
     [
-      ['q-nyc', 45, 60], // 100 - 45 + 5
       ['q-sea', 70, 35], // 100 - 70 + 5
+      ['q-nyc', 45, 60], // 100 - 45 + 5
     ]
   );
-  assert.equal(results.featuredCrowd?.points[0]?.yesPct, 55);
+  // The first call, Seattle's rain, is featured; its crowd opened at the 70% chance.
+  assert.equal(results.featuredCrowd?.points[0]?.yesPct, 70);
   assert.deepEqual(results.accuracy, [
     { label: 'You', correct: 2, total: 2 },
     // At lock New York's crowd sat even at 50% (not right), Seattle's leaned
@@ -169,9 +174,10 @@ test('calls settle into Results and Today two days later', async () => {
       o.settlement.actual.value,
       o.settlement.winningSide,
     ]),
+    // In the order the day showed them: the rain question first.
     [
-      ['q-nyc', 50, 'no'],
       ['q-sea', 0.31, 'yes'],
+      ['q-nyc', 50, 'no'],
       ['q-san', 48, 'no'],
     ]
   );
@@ -320,7 +326,7 @@ test('two subreddit installs sharing the global store see one All Reddit crowd a
 });
 
 test('Today and the question screen show the questions built from the NWS forecast', async () => {
-  const forecast: Forecaster = (lat) =>
+  const forecast: Forecaster = threeCities((lat) =>
     Promise.resolve(
       blocks([
         {
@@ -334,7 +340,8 @@ test('Today and the question screen show the questions built from the NWS foreca
           shortForecast: 'Rain',
         },
       ])
-    );
+    )
+  );
   const api = createApi({
     store: memoryStore(),
     installStore: memoryStore(),
@@ -355,7 +362,7 @@ test('Today and the question screen show the questions built from the NWS foreca
 });
 
 test('a forecast question starts its crowd from the forecast and draws its trend from real calls', async () => {
-  const forecast: Forecaster = (lat) =>
+  const forecast: Forecaster = threeCities((lat) =>
     Promise.resolve(
       blocks([
         {
@@ -369,7 +376,8 @@ test('a forecast question starts its crowd from the forecast and draws its trend
           shortForecast: 'Rain',
         },
       ])
-    );
+    )
+  );
   const api = createApi({
     store: memoryStore(),
     installStore: memoryStore(),
@@ -619,7 +627,7 @@ test("GET /splash marks an earlier day's post", async () => {
 
 test("an old post that hasn't settled lists the viewer's locked calls in it", async () => {
   // Thursday's questions are about Friday's weather.
-  const forecast: Forecaster = () =>
+  const forecast: Forecaster = threeCities(() =>
     Promise.resolve(
       blocks([
         {
@@ -632,7 +640,8 @@ test("an old post that hasn't settled lists the viewer's locked calls in it", as
           shortForecast: 'Cloudy',
         },
       ])
-    );
+    )
+  );
   let at = new Date('2026-11-12T23:00:00Z');
   const api = createApi({
     store: memoryStore(),

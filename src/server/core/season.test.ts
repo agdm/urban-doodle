@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { threeCities } from './threeCities.test.ts';
 import assert from 'node:assert/strict';
 import { placeCall } from './calls.ts';
 import type { ClimateSource } from './climate.ts';
@@ -19,7 +20,7 @@ const DATE = '2026-11-13';
 const SETTLED = new Date('2026-11-15T12:00:00Z');
 
 // Rain likely in Seattle (a rain question), dry elsewhere (high questions).
-const forecast: Forecaster = (lat) =>
+const forecast: Forecaster = threeCities((lat) =>
   Promise.resolve({
     periods: [
       {
@@ -33,7 +34,8 @@ const forecast: Forecaster = (lat) =>
       },
     ],
     hourly: [],
-  });
+  })
+);
 
 // New York 50 (Under wins), Seattle dry (No wins), San Diego 57 (Over wins).
 const climate: ClimateSource = (site, date) =>

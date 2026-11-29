@@ -2,14 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { gameDayTimes } from './gameDay.ts';
 import {
+  buildDay,
   buildQuestion,
   CITIES,
+  cityStation,
   climateSiteFor,
-  DAY_SLOTS,
+  DAY_SIZE,
   dayHigh,
   dayRainChance,
   getQuestions,
+  getStoredQuestions,
   RAIN_RANGE,
+  rankQuestions,
   type Forecaster,
 } from './questions.ts';
 import { memoryStore } from './store.ts';
@@ -46,7 +50,8 @@ const week = (high: number): ForecastPeriod[] => [
   period({ temperature: high }),
 ];
 
-const [nyc, seattle] = DAY_SLOTS;
+const nyc = cityStation('nyc');
+const seattle = cityStation('sea');
 
 // A forecast with only the 12-hour blocks (no hourly forecast).
 const blocks = (periods: ForecastPeriod[]) => ({ periods, hourly: [] });
@@ -200,47 +205,156 @@ test('buildQuestion raises the high line for a warmer hour outside the daytime b
   assert.equal(fallback?.rule.value, 52.5);
 });
 
-test('getQuestions builds the day once and keeps the line when the forecast changes', async () => {
-  const store = memoryStore();
-  let high = 53;
-  let fetches = 0;
-  const forecast: Forecaster = () => {
-    fetches += 1;
-    return Promise.resolve(blocks(week(high)));
+// A forecast for every city: dry with a 53F high, except the cities in `wet`,
+// which get that rain chance. Counts fetches; `failing` cities reject.
+const allCities = (wet: Record<string, number> = {}) => {
+  const state = { fetches: 0, high: 53, failing: new Set<string>() };
+  const forecast: Forecaster = (lat, lon) => {
+    state.fetches += 1;
+    const id = CITIES.find((c) => c.lat === lat && c.lon === lon)?.city.id;
+    if (!id || state.failing.has(id)) {
+      return Promise.reject(new Error('NWS 500'));
+    }
+    // Saturday through Monday, for game days Friday through Sunday.
+    return Promise.resolve(
+      blocks(
+        ['2026-11-14', '2026-11-15', '2026-11-16'].map((day) =>
+          period({
+            startTime: `${day}T06:00:00-05:00`,
+            temperature: state.high,
+            precipitationChance: wet[id] ?? 0,
+          })
+        )
+      )
+    );
   };
+  return { forecast, state };
+};
+
+// Errors from cities set to fail are expected; keep the test output clean.
+const quietly = async <T>(run: () => Promise<T>): Promise<T> => {
+  const error = console.error;
+  console.error = () => {};
+  try {
+    return await run();
+  } finally {
+    console.error = error;
+  }
+};
+
+test('getQuestions builds every city once, shows three, and keeps the lines when the forecast changes', async () => {
+  const store = memoryStore();
+  const { forecast, state } = allCities({ sea: 40 });
 
   const first = await getQuestions(store, forecast, DATE);
-  assert.equal(first.length, 3);
-  assert.equal(fetches, 3);
+  assert.equal(first.length, DAY_SIZE);
+  assert.equal(state.fetches, CITIES.length);
+  assert.equal((await getStoredQuestions(store, DATE)).length, CITIES.length);
 
-  high = 60;
+  state.high = 60;
   const again = await getQuestions(store, forecast, DATE);
-  assert.equal(fetches, 3);
-  assert.equal(again.find((q) => q.id === 'q-nyc')?.rule.value, 52.5);
+  assert.equal(state.fetches, CITIES.length);
+  assert.deepEqual(again, first);
+  assert.ok(again.every((q) => q.forecast.value !== 60));
 
   // A new game day gets a new set.
-  const tomorrow = await getQuestions(store, forecast, '2026-11-14');
-  assert.equal(fetches, 6);
-  assert.equal(tomorrow.length, 0); // week() has no Sunday period
+  await getQuestions(store, forecast, '2026-11-14');
+  assert.equal(state.fetches, 2 * CITIES.length);
 });
 
-test('getQuestions stores nothing when a city fails, so the next request retries', async () => {
+test('getQuestions shows one rain question, the closest call, and spreads the rest across time zones', async () => {
+  const { forecast } = allCities({ sea: 30, mia: 55, chi: 75 });
+  const shown = await getQuestions(memoryStore(), forecast, DATE);
+  const [rain, ...highs] = shown;
+  assert.equal(rain?.id, 'q-mia');
+  assert.equal(rain?.kind, 'yesNo');
+  assert.ok(highs.every((q) => q.kind === 'overUnder'));
+  const zones = new Set(shown.map((q) => q.city.timeZone));
+  assert.equal(zones.size, DAY_SIZE);
+});
+
+test('rankQuestions counts Detroit and New York as one time zone', () => {
+  const built = ['nyc', 'det', 'chi', 'la'].flatMap((id) => {
+    const station = cityStation(id);
+    return (station && buildQuestion(station, times, blocks(week(53)))) || [];
+  });
+  for (const date of ['2026-11-13', '2026-11-14', '2026-11-15']) {
+    const top = rankQuestions(built, date, new Set()).slice(0, DAY_SIZE);
+    assert.ok(!(top.includes('q-nyc') && top.includes('q-det')), date);
+  }
+});
+
+test("getQuestions doesn't show a city from the last two days", async () => {
   const store = memoryStore();
-  let fail = true;
-  const forecast: Forecaster = (lat) =>
-    fail && lat > 45
-      ? Promise.reject(new Error('NWS 500'))
-      : Promise.resolve(blocks(week(53)));
+  const { forecast } = allCities();
+  const seen = new Set<string>();
+  for (const date of ['2026-11-13', '2026-11-14', '2026-11-15']) {
+    const ids = (await getQuestions(store, forecast, date)).map((q) => q.id);
+    assert.equal(ids.length, DAY_SIZE);
+    for (const id of ids) {
+      assert.ok(!seen.has(id), `${id} shown again on ${date}`);
+      seen.add(id);
+    }
+  }
+});
 
-  const partial = await getQuestions(store, forecast, DATE);
-  assert.deepEqual(
-    partial.map((q) => q.id),
-    ['q-nyc', 'q-san']
+test('getQuestions freezes the lineup once three cities are built, and buildDay fills in the rest', async () => {
+  const store = memoryStore();
+  const { forecast, state } = allCities();
+  // NWS is down for all but three cities: not enough to freeze until it is.
+  for (const c of CITIES.slice(2)) state.failing.add(c.city.id);
+  const two = await quietly(() => getQuestions(store, forecast, DATE));
+  assert.equal(two.length, 2);
+
+  state.failing.delete(CITIES[2]?.city.id ?? '');
+  const three = await quietly(() => getQuestions(store, forecast, DATE));
+  assert.equal(three.length, DAY_SIZE);
+
+  // Player requests don't refetch once the lineup is frozen...
+  const fetches = state.fetches;
+  await getQuestions(store, forecast, DATE);
+  assert.equal(state.fetches, fetches);
+
+  // ...but the daily job keeps building the missing cities, and the lineup stays.
+  state.failing.clear();
+  const day = await buildDay(store, forecast, DATE);
+  assert.equal(day.built, CITIES.length);
+  assert.deepEqual(day.shown, three);
+});
+
+test('a day frozen before there were 20 cities keeps its questions', async () => {
+  const store = memoryStore();
+  const { forecast, state } = allCities();
+  const old = (await getQuestions(memoryStore(), forecast, DATE)).slice(0, 2);
+  await store.set(`questions:${DATE}`, JSON.stringify(old));
+  const fetches = state.fetches;
+
+  assert.deepEqual(await getQuestions(store, forecast, DATE), old);
+  assert.deepEqual(await getStoredQuestions(store, DATE), old);
+  assert.deepEqual((await buildDay(store, forecast, DATE)).shown, old);
+  assert.equal(state.fetches, fetches);
+});
+
+test('getStoredQuestions lists the shown questions first, in order', async () => {
+  const store = memoryStore();
+  const { forecast } = allCities({ pdx: 50 });
+  const shown = await getQuestions(store, forecast, DATE);
+  const stored = await getStoredQuestions(store, DATE);
+  assert.deepEqual(stored.slice(0, DAY_SIZE), shown);
+});
+
+test('rankQuestions is the same for the same day and changes from day to day', () => {
+  assert.ok(nyc && seattle);
+  const built = CITIES.flatMap(
+    (c) => buildQuestion(c, times, blocks(week(53))) ?? []
   );
-
-  fail = false;
-  const full = await getQuestions(store, forecast, DATE);
-  assert.equal(full.length, 3);
+  const today = rankQuestions(built, DATE, new Set());
+  assert.deepEqual(rankQuestions(built, DATE, new Set()), today);
+  assert.equal(today.length, CITIES.length);
+  assert.notDeepEqual(
+    rankQuestions(built, '2026-11-14', new Set()).slice(0, DAY_SIZE),
+    today.slice(0, DAY_SIZE)
+  );
 });
 
 test('every city settles from its own climate report station, and is forecast there', () => {
@@ -280,13 +394,11 @@ test('buildQuestion asks about rain only when the day is a real call', () => {
   assert.equal(kindAt(RAIN_RANGE.max + 1), 'overUnder');
 });
 
-test('buildQuestion labels the question by its type unless the slot says otherwise', () => {
-  assert.ok(nyc && seattle);
+test('buildQuestion labels the question by its type', () => {
+  assert.ok(seattle);
   const wet = blocks([period({ precipitationChance: 50 })]);
   const dry = blocks([period({ precipitationChance: 0 })]);
   assert.equal(buildQuestion(seattle, times, wet)?.category, 'rain');
   assert.equal(buildQuestion(seattle, times, dry)?.category, 'steady');
-  // New York is the test hometown either way.
-  assert.equal(buildQuestion(nyc, times, wet)?.category, 'hometown');
-  assert.equal(buildQuestion(nyc, times, wet)?.kind, 'yesNo');
+  assert.equal(buildQuestion(seattle, times, dry)?.id, 'q-sea');
 });

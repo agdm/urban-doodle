@@ -93,7 +93,7 @@ devvit.json          app manifest: entrypoints, permissions, scheduler, triggers
 
 ### Questions
 
-Each game day's questions are built once from the NWS forecast for tomorrow, then frozen in Redis (`questions:{date}`) so the line doesn't move when NWS updates its forecast. The daily job builds them just after midnight; the first player request builds them if the job hasn't yet.
+Each game day, every city's question is built once from the NWS forecast for tomorrow, then frozen in Redis (`questions:{date}:cities`) so the line doesn't move when NWS updates its forecast. A ranked lineup (`lineup:{date}`) picks which three the day shows, the same everywhere on Reddit. The daily job builds them just after midnight; the first player request builds them if the job hasn't yet.
 
 - **Cities.** There are 20, listed in `CITIES` in `src/server/core/questions.ts`. Each is forecast at the station whose daily climate report settles it: the main airport, except New York, which uses Central Park. A city's id is stored on its questions, and settling looks up the station by it, so a played id never changes.
 
@@ -104,11 +104,18 @@ Each game day's questions are built once from the NWS forecast for tomorrow, the
   | Mountain | Denver (DEN), Phoenix (PHX, no daylight saving) |
   | Pacific | Las Vegas (LAS), Los Angeles (LAX), San Diego (SAN), San Francisco (SFO), Portland (PDX), Seattle (SEA) |
 
-- **The day's questions** are New York, Seattle and San Diego for now (`DAY_SLOTS`). A daily pick from all 20, with each subreddit's hometown, is coming next.
+- **The day's three** come from `rankQuestions`, which picks one at a time and prefers, in order:
+  1. no more than one rain question, for a mix of rain and highs
+  2. a city that wasn't shown in the last two days
+  3. a time zone the day doesn't have yet (by UTC offset, so Detroit counts as Eastern)
+  4. the rain question closest to 50%, the closest call. High lines all sit near a coin flip by design, so among them the pick is a daily shuffle that's the same for everyone.
+
+  A subreddit's hometown question comes next (see [TODO.md](TODO.md)).
 - **Question type** is picked each day from the forecast. A city gets a rain question when the whole-day chance is between 20% and 80% (`RAIN_RANGE`), and a high-temperature question otherwise, so a city never gets a near-certain rain call.
 - **High lines** sit half a degree under the forecast high, so there's never a push. The forecast high is NWS's daytime high, raised if the hourly forecast has a warmer hour anywhere in the day, for example on a mild night before a front (`dayHigh`).
 - **Rain** covers the whole date, midnight to midnight. Its chance combines the daytime forecast block with half of each overnight block (`dayRainChance`).
-- **If NWS fails** for a city, nothing is saved and the next request tries again. In the meantime that city shows its sample question.
+- **If NWS fails** for a city, that city is skipped and the daily job tries it again every hour. The lineup is frozen as soon as three cities are built; until then the day shows what it has, or the sample questions if nothing is built. Player requests stop fetching from NWS once the lineup is frozen.
+- **Days from before the 20 cities** keep the three questions frozen under `questions:{date}`, so a deploy mid-day doesn't change the questions anyone has already called.
 
 ### Calls and crowds
 
@@ -138,7 +145,7 @@ Once all of a game day's questions have settled, the daily job adds each player'
 A scheduled task runs at five past every hour, UTC (`scheduler.tasks.daily` in `devvit.json`, `runDaily` in `src/server/core/daily.ts`). Each run:
 
 1. Settles any game day from the past week that isn't settled yet, and adds settled days to seasons.
-2. Builds and freezes the current game day's questions if they aren't saved yet.
+2. Builds and freezes the question of any city not built yet, and the day's lineup once three are built.
 3. Creates the day's post once, stamped with its game day (`postData.gameDate`), and saves its id.
 4. Pins the day's post and unpins the one it pinned the day before. It takes the bottom-most free sticky slot, so a mod's own pin in the top slot stays. It pins each post once: if a mod unpins today's post, the job leaves it alone.
 
@@ -190,7 +197,9 @@ Both use the per-subreddit `redis` for now, so All Reddit counts only the curren
 
 | Key | Type | Contents |
 | --- | --- | --- |
-| `questions:{date}` | string | The game day's frozen questions |
+| `questions:{date}:cities` | hash | Question id → frozen question, one per city |
+| `lineup:{date}` | string | Question ids, ranked; the first three are shown |
+| `questions:{date}` | string | A day's three questions, from before the 20 cities (read only) |
 | `calls:{date}:{userId}` | hash | questionId → call |
 | `crowd:{date}:{questionId}:{all\|r/sub}` | hash | yes / no counts |
 | `trend:{date}:{questionId}:{scope}` | hash | 15-minute bucket → yes % |

@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { threeCities } from './threeCities.test.ts';
 import assert from 'node:assert/strict';
 import { getCalls, placeCall } from './calls.ts';
 import type { ClimateSource, DailyClimate } from './climate.ts';
@@ -27,7 +28,7 @@ const saturday: ForecastPeriod = {
   shortForecast: 'Cloudy',
 };
 // Rain likely in Seattle (a rain question), dry elsewhere (high questions).
-const forecast: Forecaster = (lat) =>
+const forecast: Forecaster = threeCities((lat) =>
   Promise.resolve({
     periods: [
       lat > 45
@@ -35,7 +36,8 @@ const forecast: Forecaster = (lat) =>
         : saturday,
     ],
     hourly: [],
-  });
+  })
+);
 
 // Saturday's reports: New York 50 (Under 52.5 wins), Seattle 0.31 in (Yes),
 // San Diego 57 (Over 52.5 wins).
@@ -66,10 +68,10 @@ test('settleDay waits for the settle time', async () => {
 test('settleDay settles each question from its climate report, once', async () => {
   const { store, climate, asked } = await setup();
   const result = await settleDay(store, climate, DATE, AFTER_SETTLE);
-  assert.deepEqual(result.settled, ['q-nyc', 'q-sea', 'q-san']);
+  assert.deepEqual(result.settled, ['q-sea', 'q-nyc', 'q-san']);
   assert.deepEqual(asked, [
-    'NYC 2026-11-14',
     'SEA 2026-11-14',
+    'NYC 2026-11-14',
     'SAN 2026-11-14',
   ]);
 

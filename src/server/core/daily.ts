@@ -13,7 +13,7 @@ import { formatShortDate, formatWeekday } from '../../shared/format.ts';
 import { addDays, GAME_TIME_ZONE, localDate } from '../../shared/time.ts';
 import type { ClimateSource } from './climate.ts';
 import { gameDayTimes } from './gameDay.ts';
-import { DAY_SLOTS, getQuestions, type Forecaster } from './questions.ts';
+import { buildDay, CITIES, DAY_SIZE, type Forecaster } from './questions.ts';
 import { scoreDay } from './season.ts';
 import { settleDay, type SettleResult } from './settle.ts';
 import type { Store } from './store.ts';
@@ -132,15 +132,16 @@ export const runDaily = async ({
     }
   }
 
-  // Fewer than DAY_SLOTS.length means NWS failed for a city; nothing was frozen,
-  // so the next run (or the first player request) tries again. The post goes
-  // up anyway, and that city shows its sample question until then.
-  const questions = await getQuestions(store, forecast, date);
-  if (questions.length < DAY_SLOTS.length) {
+  // A city NWS failed for is retried next run. With fewer than DAY_SIZE
+  // built, no lineup is frozen and the next run (or the first player request)
+  // tries again; the post goes up anyway and shows the sample day until then.
+  const { shown, built } = await buildDay(store, forecast, date);
+  if (shown.length < DAY_SIZE || built < CITIES.length) {
     console.warn(
-      `Daily ${date}: built ${questions.length} of ${DAY_SLOTS.length} questions`
+      `Daily ${date}: built ${built} of ${CITIES.length} cities, showing ${shown.length} of ${DAY_SIZE}`
     );
   }
+  const questions = shown;
 
   const existing = await getDailyPostId(installStore, date);
   const postId = existing ?? (await createPost(dailyPostTitle(date), date)).id;

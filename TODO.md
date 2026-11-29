@@ -3,7 +3,7 @@
 - [x] Move NWS weather fetching to the server and allow-list `api.weather.gov` in `devvit.json` (replaced the Vite dev proxy)
 - [ ] Get Reddit's approval for the `api.weather.gov` fetch domain
 - [x] Pick the first 20 cities and their NWS station IDs (`CITIES`), and pick each question's type daily (rain when the chance is 20-80%)
-- [ ] Pick the day's 2-3 shared cities from the 20 by which look closest to a coin flip
+- [x] Pick the day's 3 shared cities from the 20 (`rankQuestions`: one rain question closest to 50%, no repeats within two days, spread across time zones); every city's question is built and frozen for later use
 - [ ] Hometown setting: a subreddit-level dropdown of the 20 cities; hometown + 2 shared, or 3 shared when unset
 - [x] Daily Scheduler job (hourly, `server/core/daily.ts`): build and freeze the day's questions, create the day's post once; `onAppInstall` runs it too
 - [x] Settle each game day from the NWS Daily Climate Report in the daily job; real scored calls and crowd accuracy on Results and Today's banner

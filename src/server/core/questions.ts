@@ -1,7 +1,14 @@
 // Each day's questions, built from the NWS forecast once and then frozen in the
-// game store (stores.ts) so every player and subreddit sees the same lines until they settle.
+// game store (stores.ts) so every player and subreddit sees the same lines
+// until they settle. Every city gets a question; a ranked lineup picks which
+// ones the day shows.
 //
-// Key: questions:{date}  string  Question[] JSON
+// Keys:
+//   questions:{date}:cities  hash    question id -> Question JSON, one per city
+//   lineup:{date}            string  question ids JSON, ranked; the first
+//                                    DAY_SIZE are the day's shared questions
+//   questions:{date}         string  Question[] JSON: the day's set before
+//                                    there were 20 cities; still read
 import { formatWeekday } from '../../shared/format.ts';
 import { addDays, standardMidnight } from '../../shared/time.ts';
 import type { City, Question, QuestionCategory } from '../../shared/types.ts';
@@ -156,28 +163,12 @@ export const cityStation = (cityId: string): CityStation | undefined =>
 export const climateSiteFor = (cityId: string): string | undefined =>
   cityStation(cityId)?.climateSite;
 
-// One of the day's questions: which city, and a category to show instead of
-// the one picked from its question type.
-export type Slot = {
-  // Matches the sample question ids, so the sample crowds and trends still line up.
-  id: string;
-  station: CityStation;
-  category?: QuestionCategory;
-};
+// How many questions a day shows.
+export const DAY_SIZE = 3;
 
-const slot = (id: string, cityId: string, category?: QuestionCategory) => {
-  const station = cityStation(cityId);
-  if (!station) throw new Error(`No city ${cityId}`);
-  return { id, station, ...(category ? { category } : {}) };
-};
-
-// Today's three questions. The hometown is New York for testing (see
-// HOMETOWN_SUB in shared/sampleData.ts).
-export const DAY_SLOTS: Slot[] = [
-  slot('q-nyc', 'nyc', 'hometown'),
-  slot('q-sea', 'sea'),
-  slot('q-san', 'san'),
-];
+// A city's question id. Stable across days, so New York is still q-nyc, as
+// in the sample data.
+export const questionIdFor = (cityId: string) => `q-${cityId}`;
 
 // A city gets a rain question when the whole-day chance is in this range, so
 // the call is a real one, and a high-temperature question otherwise (Phoenix
@@ -250,11 +241,10 @@ export const dayHigh = (
 };
 
 export const buildQuestion = (
-  { id, station, category }: Slot,
+  { city }: CityStation,
   times: GameDayTimes,
   { periods, hourly }: Forecast
 ): Question | null => {
-  const { city } = station;
   const period = daytimePeriod(periods, times.weatherDate);
   if (!period || period.temperatureUnit !== 'F') return null;
   const note = period.shortForecast.toLowerCase();
@@ -263,10 +253,11 @@ export const buildQuestion = (
     rainChance !== null &&
     rainChance >= RAIN_RANGE.min &&
     rainChance <= RAIN_RANGE.max;
+  const category: QuestionCategory = rain ? 'rain' : 'steady';
   const base = {
-    id,
+    id: questionIdFor(city.id),
     city,
-    category: category ?? (rain ? 'rain' : 'steady'),
+    category,
     ...(note ? { note } : {}),
     ...times,
   };
@@ -341,44 +332,225 @@ const parseQuestions = (raw: string | undefined): Question[] | null => {
   }
 };
 
-// The day's stored questions, without building them: for settling and scoring
-// a past day. Empty when that day was never built.
+const parseQuestion = (raw: string): Question | null =>
+  parseQuestions(`[${raw}]`)?.[0] ?? null;
+
+const parseIds = (raw: string | undefined): string[] | null => {
+  if (!raw) return null;
+  try {
+    const value: unknown = JSON.parse(raw);
+    return Array.isArray(value) &&
+      value.every((id): id is string => typeof id === 'string')
+      ? value
+      : null;
+  } catch {
+    return null;
+  }
+};
+
+const citiesKey = (date: string) => `questions:${date}:cities`;
+const lineupKey = (date: string) => `lineup:${date}`;
+
+// Every city question built for the day, by id.
+const getBuilt = async (
+  store: Store,
+  date: string
+): Promise<Map<string, Question>> => {
+  const raw = await store.hGetAll(citiesKey(date));
+  const built = new Map<string, Question>();
+  for (const value of Object.values(raw)) {
+    const question = parseQuestion(value);
+    if (question) built.set(question.id, question);
+  }
+  return built;
+};
+
+// The day's questions from before there were 20 cities, if it has them.
+const getLegacyDay = async (store: Store, date: string) =>
+  parseQuestions(await store.get(questionsKey(date)));
+
+// Every question of the day, shown or not, in the order the day ranked them
+// (shown ones first): for settling and scoring a past day. Empty when that
+// day was never built.
 export const getStoredQuestions = async (
   store: Store,
   date: string
-): Promise<Question[]> =>
-  parseQuestions(await store.get(questionsKey(date))) ?? [];
+): Promise<Question[]> => {
+  const legacy = await getLegacyDay(store, date);
+  if (legacy) return legacy;
+  const built = await getBuilt(store, date);
+  const lineup = parseIds(await store.get(lineupKey(date))) ?? [];
+  const rank = (q: Question) => {
+    const i = lineup.indexOf(q.id);
+    return i < 0 ? lineup.length : i;
+  };
+  return [...built.values()].sort((a, b) => rank(a) - rank(b));
+};
 
-// The day's questions: the stored set, or a fresh one built from NWS and stored
-// for the day. Resolves to the questions it could build; when NWS fails for any
-// city nothing is stored, so the next request tries again.
+// Builds and freezes the question of each city not built yet. A city whose
+// forecast fails (or has no daytime block for the date) is left for the next
+// try. Resolves to every question built so far.
+export const buildMissing = async (
+  store: Store,
+  forecast: Forecaster,
+  date: string
+): Promise<Map<string, Question>> => {
+  const built = await getBuilt(store, date);
+  const missing = CITIES.filter((c) => !built.has(questionIdFor(c.city.id)));
+  if (missing.length === 0) return built;
+  const times = gameDayTimes(date);
+  const fresh = await Promise.all(
+    missing.map(async (station) => {
+      try {
+        const forecastFor = await forecast(station.lat, station.lon);
+        return buildQuestion(station, times, forecastFor);
+      } catch (err) {
+        console.error(`Forecast for ${station.city.name} failed`, err);
+        return null;
+      }
+    })
+  );
+  // hSetNX: the first request to build a city keeps its line, so a forecast
+  // update between two requests can't change it.
+  let added = false;
+  for (const question of fresh) {
+    if (!question) continue;
+    const set = await store.hSetNX(
+      citiesKey(date),
+      question.id,
+      JSON.stringify(question)
+    );
+    added = added || set > 0;
+  }
+  if (added) await store.expire(citiesKey(date), KEEP_SECONDS);
+  return getBuilt(store, date);
+};
+
+// A number in [0, 1) from a string, the same every time: a fair, repeatable
+// tiebreak that changes from day to day.
+const unitHash = (text: string): number => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0) / 2 ** 32;
+};
+
+// A question's UTC offset at its lock, e.g. "GMT-5": Detroit and New York
+// have different zone names but the same clock.
+const clockOf = (q: Question): string =>
+  new Intl.DateTimeFormat('en-US', {
+    timeZone: q.city.timeZone,
+    timeZoneName: 'shortOffset',
+  })
+    .formatToParts(new Date(q.closesAt))
+    .find((part) => part.type === 'timeZoneName')?.value ?? q.city.timeZone;
+
+// Orders two keys element by element.
+const compareKeys = (a: number[], b: number[]): number => {
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+};
+
+// Ranks the day's questions; the first DAY_SIZE are shown. Greedy, so each
+// pick sees the ones before it. In order of preference:
+//   1. at most one rain question until the high ones run out, for a mix
+//   2. a city that wasn't shown in the last two days
+//   3. a time zone (UTC offset) not picked yet, to spread the map
+//   4. rain first, the one closest to 50% (the closest call); high lines are
+//      all near a coin flip by design, so among them it's a daily shuffle
+export const rankQuestions = (
+  questions: Question[],
+  date: string,
+  recent: Set<string>
+): string[] => {
+  const left = [...questions];
+  const picked: Question[] = [];
+  const isRain = (q: Question) => q.kind === 'yesNo';
+  while (left.length > 0) {
+    const rainPicked = picked.some(isRain);
+    const zones = new Set(picked.map(clockOf));
+    const key = (q: Question): number[] => [
+      rainPicked && isRain(q) ? 1 : 0,
+      recent.has(q.id) ? 1 : 0,
+      zones.has(clockOf(q)) ? 1 : 0,
+      isRain(q) ? 0 : 1,
+      isRain(q) ? Math.abs(q.forecast.value - 50) : unitHash(`${date}:${q.id}`),
+    ];
+    let best = 0;
+    let bestKey: number[] | null = null;
+    left.forEach((q, i) => {
+      const k = key(q);
+      if (!bestKey || compareKeys(k, bestKey) < 0) {
+        best = i;
+        bestKey = k;
+      }
+    });
+    const [next] = left.splice(best, 1);
+    if (next) picked.push(next);
+  }
+  return picked.map((q) => q.id);
+};
+
+// The ids a day showed, for not repeating a city the next two days.
+const shownIds = async (store: Store, date: string): Promise<string[]> => {
+  const legacy = await getLegacyDay(store, date);
+  if (legacy) return legacy.map((q) => q.id);
+  return (parseIds(await store.get(lineupKey(date))) ?? []).slice(0, DAY_SIZE);
+};
+
+// The day's shown questions, in order. Uses the frozen lineup when there is
+// one. Otherwise builds what's missing and, once at least DAY_SIZE cities are
+// built, ranks them and freezes the lineup; with fewer it returns what it has
+// without freezing, so the next request tries again.
 export const getQuestions = async (
   store: Store,
   forecast: Forecaster,
   date: string
 ): Promise<Question[]> => {
-  const key = questionsKey(date);
-  const stored = parseQuestions(await store.get(key));
-  if (stored) return stored;
+  const legacy = await getLegacyDay(store, date);
+  if (legacy) return legacy;
 
-  const times = gameDayTimes(date);
-  const built = await Promise.all(
-    DAY_SLOTS.map(async (slot) => {
-      const { city, lat, lon } = slot.station;
-      try {
-        return buildQuestion(slot, times, await forecast(lat, lon));
-      } catch (err) {
-        console.error(`Forecast for ${city.name} failed`, err);
-        return null;
-      }
-    })
-  );
-  const questions = built.filter((q): q is Question => q !== null);
-  if (questions.length < DAY_SLOTS.length) return questions;
+  let lineup = parseIds(await store.get(lineupKey(date)));
+  const built = lineup
+    ? await getBuilt(store, date)
+    : await buildMissing(store, forecast, date);
+  if (!lineup) {
+    const recent = new Set([
+      ...(await shownIds(store, addDays(date, -1))),
+      ...(await shownIds(store, addDays(date, -2))),
+    ]);
+    const ranked = rankQuestions([...built.values()], date, recent);
+    if (ranked.length < DAY_SIZE) {
+      return ranked.flatMap((id) => built.get(id) ?? []);
+    }
+    // Only the first request to finish stores its lineup; the rest read it.
+    await store.set(lineupKey(date), JSON.stringify(ranked), {
+      nx: true,
+      expiration: new Date(Date.now() + KEEP_SECONDS * 1000),
+    });
+    lineup = parseIds(await store.get(lineupKey(date))) ?? ranked;
+  }
+  return lineup.slice(0, DAY_SIZE).flatMap((id) => built.get(id) ?? []);
+};
 
-  // Only the first request to finish stores its set; the rest read it back, so
-  // a forecast update between two requests can't change the line.
-  const expiration = new Date(Date.now() + KEEP_SECONDS * 1000);
-  await store.set(key, JSON.stringify(questions), { nx: true, expiration });
-  return parseQuestions(await store.get(key)) ?? questions;
+// For the daily job: builds any city still missing (also after the lineup is
+// frozen, so every city's question fills in for later use), then makes sure
+// the lineup is frozen. A day from before the 20 cities is left as it was.
+export const buildDay = async (
+  store: Store,
+  forecast: Forecaster,
+  date: string
+): Promise<{ shown: Question[]; built: number }> => {
+  const legacy = await getLegacyDay(store, date);
+  if (legacy) return { shown: legacy, built: legacy.length };
+  const built = await buildMissing(store, forecast, date);
+  return {
+    shown: await getQuestions(store, forecast, date),
+    built: built.size,
+  };
 };
