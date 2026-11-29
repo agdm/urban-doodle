@@ -46,7 +46,11 @@ export const TodayScreen = ({
         stats={today.stats}
       />
       {today.yesterday.length > 0 ? (
-        <ResultsTeaser tally={tallyDay(today.yesterday)} onOpen={onOpenResults} />
+        <ResultsTeaser
+          tally={tallyDay(today.yesterday)}
+          onOpen={onOpenResults}
+          eyebrow={`${formatWeekday(today.resultsDate)}'s results are in`}
+        />
       ) : null}
       <section data-part="calls">
         <SectionHeader

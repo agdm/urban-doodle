@@ -154,6 +154,7 @@ export const todaySample: TodayResponse = {
   shared: [],
   stats: playerStats,
   yesterday: yesterdayResults,
+  resultsDate: '2026-11-11',
   playersToday: 2184,
   subRank: { position: 3, of: 41, scope: { kind: 'subreddit', name: HOMETOWN_SUB } },
 };

@@ -23,7 +23,7 @@ import {
 import { getDailyPostId } from '../core/daily.ts';
 import { gameDayTimes } from '../core/gameDay.ts';
 import { liveDay } from '../core/liveDay.ts';
-import type { Forecaster } from '../core/questions.ts';
+import { getStoredQuestions, type Forecaster } from '../core/questions.ts';
 import { getResults, getScoredCalls } from '../core/results.ts';
 import { resultsDate } from '../core/settle.ts';
 import { getLeaderboard, getStats } from '../core/season.ts';
@@ -95,21 +95,41 @@ export const createApi = ({
   // When the post belongs to an earlier game day, says so and points at
   // today's post, so an old daily post doesn't pass off today's game as its own.
   const pastPost = async (
-    today: string
+    today: string,
+    { withCalls = false } = {}
   ): Promise<Pick<TodayResponse, 'pastPost'>> => {
     const postDate = postGameDate();
     if (!postDate || postDate >= today) return {};
     const todayPostId = await getDailyPostId(installStore, today);
     const { weatherDate, settlesAt } = gameDayTimes(postDate);
+    const settled = postDate <= resultsDate(now());
+    const userId = viewer().userId;
+    // While it waits to settle, the viewer's own locked calls in it.
+    const calls =
+      withCalls && !settled && userId
+        ? await pastPostCalls(postDate, userId)
+        : undefined;
     return {
       pastPost: {
         date: postDate,
         weatherDate,
         settlesAt,
-        settled: postDate <= resultsDate(now()),
+        settled,
         ...(todayPostId ? { todayPostId } : {}),
+        ...(calls ? { calls } : {}),
       },
     };
+  };
+
+  const pastPostCalls = async (date: string, userId: string) => {
+    const [questions, calls] = await Promise.all([
+      getStoredQuestions(store, date),
+      getCalls(store, date, userId),
+    ]);
+    return questions.flatMap((question) => {
+      const call = calls.find((c) => c.questionId === question.id);
+      return call ? [{ question, call }] : [];
+    });
   };
 
   // The inline view in the feed: today's questions with their crowd lean,
@@ -163,8 +183,9 @@ export const createApi = ({
       shared,
       stats,
       yesterday,
+      resultsDate: resultsDate(at),
       playersToday: await countPlayers(store, date),
-      ...(await pastPost(date)),
+      ...(await pastPost(date, { withCalls: true })),
     });
   });
 

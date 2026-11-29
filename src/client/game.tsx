@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { navigateToPost, showToast } from '@devvit/web/client';
 import type { PastPost, TodayResponse } from '../shared/api';
 import { formatQuestionShort } from '../shared/format';
-import { priceFor } from '../shared/scoring';
+import { priceFor, tallyDay } from '../shared/scoring';
 import type { Call, Side } from '../shared/types';
 import {
   fetchLeaderboard,
@@ -20,7 +20,11 @@ import { useNow } from './hooks/useNow';
 import { useRemote, type Remote } from './hooks/useRemote';
 import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { LockedScreen } from './screens/LockedScreen';
-import { PastPostNotice, PastPostScreen } from './screens/PastPostScreen';
+import {
+  PastPostNotice,
+  PastPostScreen,
+  type LatestResults,
+} from './screens/PastPostScreen';
 import { QuestionScreen } from './screens/QuestionScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
 import { TodayScreen } from './screens/TodayScreen';
@@ -161,6 +165,7 @@ const isPostId = (id: string): id is `t3_${string}` => id.startsWith('t3_');
 
 type PastPostViewProps = {
   pastPost: PastPost;
+  now: string;
   onStay: () => void;
 };
 
@@ -170,7 +175,7 @@ const goTodayFor = (pastPost: PastPost) => {
 };
 
 // A settled old post: its results when you played it, otherwise what happened.
-const SettledPastPost = ({ pastPost, onStay }: PastPostViewProps) => {
+const SettledPastPost = ({ pastPost, now, onStay }: PastPostViewProps) => {
   const { remote, retry } = useRemote(pastPost.date, fetchResultsFor);
   if (remote.status !== 'ready') return pending(remote, 'its results', retry);
   const results = remote.data;
@@ -179,6 +184,7 @@ const SettledPastPost = ({ pastPost, onStay }: PastPostViewProps) => {
     return (
       <PastPostScreen
         pastPost={pastPost}
+        now={now}
         outcomes={results.outcomes}
         {...(goToday ? { onGoToday: goToday } : {})}
         onStay={onStay}
@@ -201,15 +207,23 @@ const SettledPastPost = ({ pastPost, onStay }: PastPostViewProps) => {
   );
 };
 
-// An earlier day's post: the notice until it settles, then its own results.
-const PastPostView = ({ pastPost, onStay }: PastPostViewProps) => {
+// An earlier day's post: the notice, your locked calls and the latest settled
+// results until it settles, then its own results.
+const PastPostView = ({
+  pastPost,
+  now,
+  onStay,
+  latestResults,
+}: PastPostViewProps & { latestResults?: LatestResults }) => {
   if (pastPost.settled) {
-    return <SettledPastPost pastPost={pastPost} onStay={onStay} />;
+    return <SettledPastPost pastPost={pastPost} now={now} onStay={onStay} />;
   }
   const goToday = goTodayFor(pastPost);
   return (
     <PastPostScreen
       pastPost={pastPost}
+      now={now}
+      {...(latestResults ? { latestResults } : {})}
       {...(goToday ? { onGoToday: goToday } : {})}
       onStay={onStay}
     />
@@ -243,10 +257,27 @@ export const App = () => {
 
   if (remote.status !== 'ready') return pending(remote, "today's calls", retry);
 
-  const { pastPost } = remote.data;
+  const { pastPost, yesterday, resultsDate } = remote.data;
   if (pastPost && !stayHere) {
+    // The latest settled game's results, when the viewer played it.
+    const latestResults: LatestResults | undefined =
+      yesterday.length > 0
+        ? {
+            date: resultsDate,
+            tally: tallyDay(yesterday),
+            onOpen: () => {
+              setStayHere(true);
+              setView({ screen: 'results' });
+            },
+          }
+        : undefined;
     return (
-      <PastPostView pastPost={pastPost} onStay={() => setStayHere(true)} />
+      <PastPostView
+        pastPost={pastPost}
+        now={now}
+        onStay={() => setStayHere(true)}
+        {...(latestResults ? { latestResults } : {})}
+      />
     );
   }
 

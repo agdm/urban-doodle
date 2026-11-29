@@ -36,6 +36,9 @@ export type TodayResponse = {
   shared: string[];
   stats: PlayerStats;
   yesterday: ScoredCall[];
+  // The game day `yesterday` belongs to (the latest settled one), YYYY-MM-DD.
+  // Calls settle two days after their game day, so this is usually two days ago.
+  resultsDate: string;
   playersToday: number;
   subRank?: Rank;
   // Set when this post was made for an earlier game day (a dated daily post
@@ -53,6 +56,14 @@ export type PastPost = {
   settled: boolean;
   // Today's daily post in this subreddit, once the daily job has made it.
   todayPostId?: string;
+  // The viewer's locked calls in that game, while it waits to settle
+  // (GET /api/today only; the splash leaves it out).
+  calls?: PastPostCall[];
+};
+
+export type PastPostCall = {
+  question: Question;
+  call: Call;
 };
 
 // POST /api/call. The server sets the price from the live crowd.

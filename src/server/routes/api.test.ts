@@ -92,17 +92,19 @@ test('GET /results is empty before any of your calls have settled', async () => 
 test('calls settle into Results and Today two days later', async () => {
   const store = memoryStore();
   const forecast: Forecaster = () =>
-    Promise.resolve(blocks([
-      {
-        name: 'Saturday',
-        startTime: '2026-11-14T06:00:00-05:00',
-        isDaytime: true,
-        temperature: 53,
-        temperatureUnit: 'F',
-        precipitationChance: 70,
-        shortForecast: 'Rain',
-      },
-    ]));
+    Promise.resolve(
+      blocks([
+        {
+          name: 'Saturday',
+          startTime: '2026-11-14T06:00:00-05:00',
+          isDaytime: true,
+          temperature: 53,
+          temperatureUnit: 'F',
+          precipitationChance: 70,
+          shortForecast: 'Rain',
+        },
+      ])
+    );
   let at = NOW;
   const api = createApi({
     store,
@@ -318,17 +320,19 @@ test('two subreddit installs sharing the global store see one All Reddit crowd a
 
 test('Today and the question screen show the questions built from the NWS forecast', async () => {
   const forecast: Forecaster = () =>
-    Promise.resolve(blocks([
-      {
-        name: 'Saturday',
-        startTime: '2026-11-14T06:00:00-05:00',
-        isDaytime: true,
-        temperature: 47,
-        temperatureUnit: 'F',
-        precipitationChance: 90,
-        shortForecast: 'Rain',
-      },
-    ]));
+    Promise.resolve(
+      blocks([
+        {
+          name: 'Saturday',
+          startTime: '2026-11-14T06:00:00-05:00',
+          isDaytime: true,
+          temperature: 47,
+          temperatureUnit: 'F',
+          precipitationChance: 90,
+          shortForecast: 'Rain',
+        },
+      ])
+    );
   const api = createApi({
     store: memoryStore(),
     installStore: memoryStore(),
@@ -350,17 +354,19 @@ test('Today and the question screen show the questions built from the NWS foreca
 
 test('a forecast question starts its crowd from the forecast and draws its trend from real calls', async () => {
   const forecast: Forecaster = () =>
-    Promise.resolve(blocks([
-      {
-        name: 'Saturday',
-        startTime: '2026-11-14T06:00:00-05:00',
-        isDaytime: true,
-        temperature: 47,
-        temperatureUnit: 'F',
-        precipitationChance: 90,
-        shortForecast: 'Rain',
-      },
-    ]));
+    Promise.resolve(
+      blocks([
+        {
+          name: 'Saturday',
+          startTime: '2026-11-14T06:00:00-05:00',
+          isDaytime: true,
+          temperature: 47,
+          temperatureUnit: 'F',
+          precipitationChance: 90,
+          shortForecast: 'Rain',
+        },
+      ])
+    );
   const api = createApi({
     store: memoryStore(),
     installStore: memoryStore(),
@@ -445,6 +451,11 @@ test("an earlier day's post says so and points at today's post", async () => {
   assert.equal(yesterday.pastPost?.settled, false);
   assert.equal(yesterday.pastPost?.settlesAt, '2026-11-14T12:00:00.000Z');
 
+  // No calls in it, so none to list.
+  assert.deepEqual(yesterday.pastPost?.calls, []);
+  // Today's results banner names the latest settled game day: two days back.
+  assert.equal(yesterday.resultsDate, '2026-11-11');
+
   // Today's own post, and a post with no stamp, show no notice.
   postDate = '2026-11-13';
   const own: TodayResponse = await (await api.request('/today')).json();
@@ -499,7 +510,10 @@ test('POST /share posts your message and your real call as a comment, once', asy
   );
   await postCall(api, { questionId: 'q-nyc', side: 'no' });
 
-  assert.equal((await share({ questionId: 'q-nyc', message: '   ' })).status, 400);
+  assert.equal(
+    (await share({ questionId: 'q-nyc', message: '   ' })).status,
+    400
+  );
   assert.equal(
     (await share({ questionId: 'q-nyc', message: 'x'.repeat(501) })).status,
     400
@@ -598,4 +612,50 @@ test("GET /splash marks an earlier day's post", async () => {
   const splash: SplashResponse = await (await api.request('/splash')).json();
   assert.equal(splash.pastPost?.date, '2026-11-11');
   assert.equal(splash.pastPost?.settled, true);
+});
+
+test("an old post that hasn't settled lists the viewer's locked calls in it", async () => {
+  // Thursday's questions are about Friday's weather.
+  const forecast: Forecaster = () =>
+    Promise.resolve(
+      blocks([
+        {
+          name: 'Friday',
+          startTime: '2026-11-13T06:00:00-05:00',
+          isDaytime: true,
+          temperature: 50,
+          temperatureUnit: 'F',
+          precipitationChance: 20,
+          shortForecast: 'Cloudy',
+        },
+      ])
+    );
+  let at = new Date('2026-11-12T23:00:00Z');
+  const api = createApi({
+    store: memoryStore(),
+    installStore: memoryStore(),
+    forecast,
+    viewer: () => ({ userId: 't2_alice', subreddit: 'nyc' }),
+    now: () => at,
+    postGameDate: () => '2026-11-12',
+  });
+
+  // Thursday evening: make a call in Thursday's game.
+  await api.request('/today');
+  const placed: CallResponse = await (
+    await postCall(api, { questionId: 'q-nyc', side: 'no' })
+  ).json();
+
+  // Friday: the post is a day old and waits for Saturday's settlement.
+  at = NOW;
+  const today: TodayResponse = await (await api.request('/today')).json();
+  assert.equal(today.pastPost?.settled, false);
+  assert.deepEqual(
+    today.pastPost?.calls?.map(({ question, call }) => [question.id, call]),
+    [['q-nyc', placed.call]]
+  );
+
+  // The splash stays light and leaves the calls out.
+  const splash: SplashResponse = await (await api.request('/splash')).json();
+  assert.equal(splash.pastPost?.calls, undefined);
 });
