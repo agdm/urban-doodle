@@ -1,10 +1,11 @@
 // The sample day with the real parts laid over it: the day's questions from
 // the NWS forecast, the viewer's calls, and the crowds.
 //
-// A real question's crowd is fully real: it starts at a % set from the
-// forecast, moves with every call, and its trend line runs from the open
-// through each stored snapshot to now. A question NWS couldn't build keeps its
-// sample version and sample crowd, nudged by any real calls.
+// The day shows its real questions (the lineup from questions.ts). Each one's
+// crowd is fully real: it starts at a % set from the forecast, moves with
+// every call, and its trend line runs from the open through each stored
+// snapshot to now. Only when NWS couldn't build any question does the day fall
+// back to the sample questions and sample crowds, nudged by any real calls.
 import type { QuestionResponse, TodayQuestion } from '../../shared/api.ts';
 import type { CrowdPoint, CrowdSeries, Question } from '../../shared/types.ts';
 import {
@@ -47,9 +48,26 @@ export const liveDay = async (
   const day = sampleDay(now);
   const { date } = day.today;
   const sub = subScope(viewer.subreddit);
-  const real = new Map(
-    (await getQuestions(store, forecast, date)).map((q) => [q.id, q])
-  );
+  const shown = await getQuestions(store, forecast, date);
+  const real = new Map(shown.map((q) => [q.id, q]));
+  // A real question has no sample crowd: its series start empty, labeled for
+  // the viewer's subreddit and all of Reddit.
+  const blank = (scope: CrowdSeries['scope']): CrowdSeries => ({
+    scope,
+    points: [],
+    callCount: 0,
+  });
+  const sources: QuestionResponse[] =
+    shown.length > 0
+      ? shown.map((question) => ({
+          type: 'question',
+          question,
+          yesPct: startingYesPct(question),
+          subreddit: blank({ kind: 'subreddit', name: viewer.subreddit }),
+          all: blank({ kind: 'all' }),
+          markers: [],
+        }))
+      : day.questions;
 
   // One crowd scope for one question.
   const crowd = async (
@@ -84,7 +102,7 @@ export const liveDay = async (
 
   const baseYesPct: Record<string, number> = {};
   const details: QuestionResponse[] = await Promise.all(
-    day.questions.map(async (detail) => {
+    sources.map(async (detail) => {
       const question = real.get(detail.question.id) ?? detail.question;
       baseYesPct[question.id] = real.has(question.id)
         ? startingYesPct(question)
@@ -107,16 +125,11 @@ export const liveDay = async (
     })
   );
 
-  const questions: TodayQuestion[] = day.today.questions.map((entry) => {
-    const detail = details.find((d) => d.question.id === entry.question.id);
-    return detail
-      ? {
-          question: detail.question,
-          yesPct: detail.yesPct,
-          trend: detail.subreddit.points,
-        }
-      : entry;
-  });
+  const questions: TodayQuestion[] = details.map((detail) => ({
+    question: detail.question,
+    yesPct: detail.yesPct,
+    trend: detail.subreddit.points,
+  }));
 
   const calls = viewer.userId ? await getCalls(store, date, viewer.userId) : [];
 

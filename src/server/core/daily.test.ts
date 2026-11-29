@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { threeCities } from './threeCities.test.ts';
 import assert from 'node:assert/strict';
 import type { ClimateSource } from './climate.ts';
 import {
@@ -41,12 +42,12 @@ const setup = () => {
   };
   let fetches = 0;
   let fail = false;
-  const forecast: Forecaster = () => {
+  const forecast: Forecaster = threeCities(() => {
     fetches += 1;
     return fail
       ? Promise.reject(new Error('NWS down'))
       : Promise.resolve({ periods: [saturday, sunday], hourly: [] });
-  };
+  });
   const sites: string[] = [];
   const climate: ClimateSource = (site, date) => {
     sites.push(`${site} ${date}`);
@@ -174,7 +175,7 @@ test("runDaily settles the game day from two days ago once it's due", async () =
   assert.deepEqual(sunday.settled, [
     {
       date: '2026-11-13',
-      settled: ['q-nyc', 'q-sea', 'q-san'],
+      settled: ['q-nyc', 'q-san', 'q-sea'],
       waiting: [],
     },
   ]);
@@ -182,8 +183,8 @@ test("runDaily settles the game day from two days ago once it's due", async () =
   assert.equal(await s.store.get('scored:2026-11-13'), '0');
   assert.deepEqual(s.sites, [
     'NYC 2026-11-14',
-    'SEA 2026-11-14',
     'SAN 2026-11-14',
+    'SEA 2026-11-14',
   ]);
 });
 
@@ -223,7 +224,7 @@ test('runDaily warns when a game day leaves the window unsettled', async () => {
   assert.deepEqual(
     warnings.filter((w) => w.includes('settle window')),
     [
-      "Game day 2026-11-13 leaves the settle window with q-nyc, q-sea, q-san unsettled; those calls won't be scored",
+      "Game day 2026-11-13 leaves the settle window with q-nyc, q-san, q-sea unsettled; those calls won't be scored",
     ]
   );
 });
