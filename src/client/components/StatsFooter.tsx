@@ -1,5 +1,5 @@
 import './StatsFooter.css';
-import { formatCount, formatScope } from '../../shared/format';
+import { formatPlayers, formatScope } from '../../shared/format';
 import type { Rank } from '../../shared/types';
 
 export type StatsFooterProps = {
@@ -8,10 +8,14 @@ export type StatsFooterProps = {
   onLeaderboard: () => void;
 };
 
-export const StatsFooter = ({ playersToday, subRank, onLeaderboard }: StatsFooterProps) => (
+export const StatsFooter = ({
+  playersToday,
+  subRank,
+  onLeaderboard,
+}: StatsFooterProps) => (
   <footer data-component="stats-footer">
     <p>
-      {formatCount(playersToday)} players today
+      {formatPlayers(playersToday)} today
       {subRank
         ? ` - ${formatScope(subRank.scope)} #${subRank.position}${subRank.of ? ` of ${subRank.of} subs` : ''}`
         : ''}

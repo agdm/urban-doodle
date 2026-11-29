@@ -27,6 +27,10 @@ export const formatCount = (n: number): string => n.toLocaleString('en-US');
 export const formatCalls = (n: number): string =>
   `${formatCount(n)} ${n === 1 ? 'call' : 'calls'}`;
 
+// "1 player", "12 players".
+export const formatPlayers = (n: number): string =>
+  `${formatCount(n)} ${n === 1 ? 'player' : 'players'}`;
+
 const UNIT_SUFFIX: Record<Unit, string> = {
   F: '°F',
   in: ' in',
@@ -149,7 +153,8 @@ export const formatClockTime = (at: string, timeZone: string): string => {
   const hour = get('hour');
   const minute = get('minute');
   const period = get('dayPeriod').toLowerCase();
-  if (hour === '12' && minute === '00') return period === 'am' ? 'midnight' : 'noon';
+  if (hour === '12' && minute === '00')
+    return period === 'am' ? 'midnight' : 'noon';
   return `${hour}${minute === '00' ? '' : `:${minute}`}${period}`;
 };
 

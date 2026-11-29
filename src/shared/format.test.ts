@@ -19,6 +19,7 @@ import {
   formatWeekday,
   formatSeason,
   formatCalls,
+  formatPlayers,
   formatQuestionLabel,
 } from './format.ts';
 import type { Question } from './types.ts';
@@ -49,14 +50,25 @@ test('durationUntil floors to whole minutes and never goes negative; formatDurat
   assert.deepEqual(d, { hours: 9, minutes: 12 });
   assert.equal(formatDuration(d), '9h 12m');
   assert.equal(formatDuration({ hours: 0, minutes: 45 }), '45m');
-  assert.deepEqual(durationUntil('2026-11-13T00:00:00Z', '2026-11-14T00:00:00Z'), {
-    hours: 0,
-    minutes: 0,
-  });
+  assert.deepEqual(
+    durationUntil('2026-11-13T00:00:00Z', '2026-11-14T00:00:00Z'),
+    {
+      hours: 0,
+      minutes: 0,
+    }
+  );
 });
 
 test('formatLine, formatForecast and formatWeatherDate produce display strings', () => {
-  assert.equal(formatLine({ metric: 'highTemp', comparison: 'gt', value: 48.5, unit: 'F' }), '48.5°F');
+  assert.equal(
+    formatLine({
+      metric: 'highTemp',
+      comparison: 'gt',
+      value: 48.5,
+      unit: 'F',
+    }),
+    '48.5°F'
+  );
   assert.equal(formatForecast({ value: 49, unit: 'F' }), 'forecast 49°F');
   assert.equal(formatForecast({ value: 70, unit: '%' }), '70% chance of rain');
   assert.equal(formatWeatherDate('2026-11-14'), 'Saturday, Nov 14');
@@ -70,7 +82,10 @@ test('formatShortDate and formatWeekday name the calendar day in any time zone',
 test('formatHourShort gives a compact local hour like 7a or 4p', () => {
   assert.equal(formatHourShort('2026-11-13T14:00:00Z', 'America/Denver'), '7a');
   assert.equal(formatHourShort('2026-11-13T23:00:00Z', 'America/Denver'), '4p');
-  assert.equal(formatHourShort('2026-11-13T19:00:00Z', 'America/Denver'), '12p');
+  assert.equal(
+    formatHourShort('2026-11-13T19:00:00Z', 'America/Denver'),
+    '12p'
+  );
 });
 
 const question: Question = {
@@ -106,13 +121,16 @@ test('formatSettles gives the Eastern weekday and hour', () => {
   assert.equal(formatSettles('2026-11-15T12:00:00Z'), 'Sunday around 7am ET');
 });
 
-test('formatClockTime shows the lock in the reader\'s zone', () => {
+test("formatClockTime shows the lock in the reader's zone", () => {
   const lock = '2026-11-23T05:00:00Z'; // midnight Eastern
   assert.equal(formatClockTime(lock, 'America/New_York'), 'midnight');
   assert.equal(formatClockTime(lock, 'America/Denver'), '10pm');
   assert.equal(formatClockTime(lock, 'America/Los_Angeles'), '9pm');
   assert.equal(formatClockTime(lock, 'Asia/Kolkata'), '10:30am');
-  assert.equal(formatClockTime('2026-11-23T17:00:00Z', 'America/New_York'), 'noon');
+  assert.equal(
+    formatClockTime('2026-11-23T17:00:00Z', 'America/New_York'),
+    'noon'
+  );
 });
 
 test('formatSeason names the month', () => {
@@ -158,4 +176,10 @@ test('formatQuestionLabel says each question in one short line', () => {
   };
   assert.equal(formatQuestionLabel(high), 'New York high over 54.5°F?');
   assert.equal(formatQuestionLabel(rain), 'Rain in Seattle?');
+});
+
+test('formatPlayers says player for one and players otherwise', () => {
+  assert.equal(formatPlayers(0), '0 players');
+  assert.equal(formatPlayers(1), '1 player');
+  assert.equal(formatPlayers(1200), '1,200 players');
 });

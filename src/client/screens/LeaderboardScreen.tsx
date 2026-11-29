@@ -1,6 +1,6 @@
 import './LeaderboardScreen.css';
 import type { LeaderboardResponse } from '../../shared/api';
-import { formatCount, formatScope, formatSeason } from '../../shared/format';
+import { formatPlayers, formatScope, formatSeason } from '../../shared/format';
 import { BackNav, LeaderboardList, SectionHeader } from '../components';
 
 export type LeaderboardScreenProps = {
@@ -13,7 +13,7 @@ export const LeaderboardScreen = ({
   onBack,
 }: LeaderboardScreenProps) => {
   const month = formatSeason(board.season);
-  const players = `${formatCount(board.players)} ${board.players === 1 ? 'player' : 'players'}`;
+  const players = formatPlayers(board.players);
   return (
     <main data-screen="leaderboard">
       <BackNav label="Today" onBack={onBack} />

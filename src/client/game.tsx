@@ -245,7 +245,7 @@ type View =
   | { screen: 'leaderboard' };
 
 export const App = () => {
-  const { remote, retry } = useRemote('today', fetchToday);
+  const { remote, retry, reload } = useRemote('today', fetchToday);
   // Calls made since Today loaded. Each shows at once and is swapped for the
   // server's copy (which sets the price) when POST /api/call answers.
   const [localCalls, setLocalCalls] = useState<Call[]>([]);
@@ -304,10 +304,14 @@ export const App = () => {
     };
     setLocalCalls((prev) => [...prev, call]);
     void postCall(questionId, side).then(
-      (res) =>
+      (res) => {
         setLocalCalls((prev) =>
           prev.map((c) => (c.questionId === questionId ? res.call : c))
-        ),
+        );
+        // Refresh Today in place so the card's crowd %, trend and the
+        // players-today count include this call.
+        reload();
+      },
       () => {
         setLocalCalls((prev) =>
           prev.filter((c) => c.questionId !== questionId)
