@@ -38,8 +38,12 @@ export type CrowdChartProps = {
   box?: ChartBox;
 };
 
-// Radius of your snoovatar on the chart.
+// Your snoovatar on the chart: the circle's radius, how far the image is
+// zoomed in, and where the head sits in the unzoomed picture (fraction from
+// the top), which is put at the circle's center.
 const AVATAR_R = 13;
+const AVATAR_ZOOM = 1.1;
+const AVATAR_HEAD_Y = 0.29;
 
 const DEFAULT_BOX: ChartBox = {
   width: 342,
@@ -171,14 +175,14 @@ export const CrowdChart = ({
                 cy={youXY.y}
                 r={AVATAR_R}
               />
-              {/* A snoovatar is a full-body picture: fill the circle from
-                  the top so it shows the head. */}
+              {/* A snoovatar is a full-body figure with room around it:
+                  zoom toward the head, which sits in the upper part. */}
               <image
                 href={avatar}
-                x={youXY.x - AVATAR_R}
-                y={youXY.y - AVATAR_R}
-                width={AVATAR_R * 2}
-                height={AVATAR_R * 2}
+                x={youXY.x - AVATAR_R * AVATAR_ZOOM}
+                y={youXY.y - 2 * AVATAR_R * AVATAR_ZOOM * AVATAR_HEAD_Y}
+                width={2 * AVATAR_R * AVATAR_ZOOM}
+                height={2 * AVATAR_R * AVATAR_ZOOM}
                 preserveAspectRatio="xMidYMin slice"
                 clipPath={`url(#${clipId})`}
                 onError={() => setAvatarFailed(true)}
