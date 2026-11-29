@@ -86,6 +86,11 @@
   stroke-width: 3;
 }
 
+[data-component='crowd-chart'] [data-part='you'] [data-part='avatar-backdrop'] {
+  fill: var(--color-surface);
+  stroke: none;
+}
+
 [data-component='crowd-chart'] [data-part='you'] text {
   font-size: 12px;
   font-weight: 600;

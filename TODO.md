@@ -38,4 +38,12 @@
 - [x] Remove the temporary component preview (`preview.html`, `preview.tsx`, its devvit.json entrypoint and the splash button)
 - [x] Dark mode: follow Reddit's theme (`prefers-color-scheme`) with a dark palette for the theme tokens
 - [x] Splash card in the feed from the design (`splash.tsx`, `GET /api/splash`): live questions and crowd lean, players today, lock time, rank; old posts point to their results
-- [ ] Rewrite README.md to describe the game and how to play (required for submission)
+- [x] Rewrite README.md to describe the game and how to play (required for submission)
+- [x] Your snoovatar on the chart at your call (Locked and Results), with a plain dot when there's none or the image fails
+- [ ] Confirm on Reddit that snoovatar images load inside the post; if they're blocked, serve them through the server (needs `i.redd.it` in `permissions.http.domains`)
+- [ ] Other players' snoovatars on the call dots
+- [ ] All-time points total next to the monthly one (probably on Results)
+- [ ] Refresh a Today card's crowd % and players-today count after calling from the card
+- [ ] Headline wording: "the high in New Orleans" instead of "New Orleans's high"
+- [ ] Feed card button for partial calls: "Finish your calls (1 of 3)"
+- [ ] Playtest on Reddit: hometown setting (from the next day's post), daily post pinning, share comment, old posts before and after settling, dark-mode toggle, the feed card switching to "View your calls", and the 7am settle adding points to the season and leaderboard

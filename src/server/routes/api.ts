@@ -20,6 +20,7 @@ import {
   placeCall,
   type Viewer,
 } from '../core/calls.ts';
+import { getAvatar, type AvatarSource } from '../core/avatar.ts';
 import { getDailyPostId } from '../core/daily.ts';
 import { gameDayTimes } from '../core/gameDay.ts';
 import {
@@ -62,6 +63,8 @@ export type ApiDeps = {
   // The subreddit's hometown setting; without it, every day is three shared
   // questions.
   hometownSetting?: HometownSetting;
+  // Finds a user's snoovatar; without it, the chart shows a plain dot.
+  avatar?: AvatarSource;
 };
 
 const error = (message: string): ErrorResponse => ({ type: 'error', message });
@@ -98,8 +101,15 @@ export const createApi = ({
   postId = () => null,
   submitComment,
   hometownSetting = () => Promise.resolve(undefined),
+  avatar,
 }: ApiDeps) => {
   const api = new Hono();
+
+  // The viewer's snoovatar URL as an optional field.
+  const withAvatar = async (who: Viewer) => {
+    const url = await getAvatar(store, avatar, who);
+    return url ? { avatarUrl: url } : {};
+  };
 
   // The day's hometown, fixed from the setting on the day's first request.
   const hometownFor = (date: string) =>
@@ -210,6 +220,7 @@ export const createApi = ({
       yesterday,
       resultsDate: resultsDate(at),
       playersToday: await countPlayers(store, date),
+      ...(await withAvatar(who)),
       ...(await pastPost(date, { withCalls: true })),
     });
   });
@@ -234,16 +245,17 @@ export const createApi = ({
     if (date > resultsDate(at)) {
       return c.json<ErrorResponse>(error(`${date} hasn't settled yet`), 409);
     }
-    return c.json<ResultsResponse>(
-      await getResults(
+    return c.json<ResultsResponse>({
+      ...(await getResults(
         store,
         who,
         at,
         await getStats(store, who, at),
         date,
         await getDayHometown(installStore, date)
-      )
-    );
+      )),
+      ...(await withAvatar(who)),
+    });
   });
 
   api.get('/leaderboard', async (c) =>

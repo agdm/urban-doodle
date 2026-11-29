@@ -40,6 +40,8 @@ export type TodayResponse = {
   // Calls settle two days after their game day, so this is usually two days ago.
   resultsDate: string;
   playersToday: number;
+  // The viewer's snoovatar image, for their marker on the crowd chart.
+  avatarUrl?: string;
   subRank?: Rank;
   // Set when this post was made for an earlier game day (a dated daily post
   // opened after midnight Eastern). The rest of the response is still today's.
@@ -104,6 +106,8 @@ export type QuestionResponse = {
 
 export type ResultsResponse = {
   type: 'results';
+  // The viewer's snoovatar image, for their marker on the crowd chart.
+  avatarUrl?: string;
   // The day the settled calls were about, YYYY-MM-DD.
   weatherDate: string;
   // The first entry is the featured call (your hometown question when you made one).

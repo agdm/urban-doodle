@@ -39,9 +39,11 @@ const beatCrowd = (scored: ScoredCall, crowd: CrowdSeries): boolean => {
 const FeaturedChart = ({
   scored,
   crowd,
+  avatarUrl,
 }: {
   scored: ScoredCall;
   crowd: CrowdSeries;
+  avatarUrl?: string | undefined;
 }) => {
   const range = rangeOf(crowd.points);
   if (!range) return null;
@@ -69,6 +71,7 @@ const FeaturedChart = ({
           yesPct: call.side === 'yes' ? call.price : 100 - call.price,
         },
         label: `You: ${callLabel} at ${call.price}`,
+        ...(avatarUrl ? { avatarUrl } : {}),
       }}
       outcome={{
         winningSide: settlement.winningSide,
@@ -110,7 +113,13 @@ export const ResultsScreen = ({
       />
       {featured ? (
         <FeaturedResult scored={featured}>
-          {crowd ? <FeaturedChart scored={featured} crowd={crowd} /> : null}
+          {crowd ? (
+            <FeaturedChart
+              scored={featured}
+              crowd={crowd}
+              avatarUrl={results.avatarUrl}
+            />
+          ) : null}
         </FeaturedResult>
       ) : null}
       {rest.length > 0 ? (

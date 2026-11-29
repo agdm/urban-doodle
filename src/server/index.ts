@@ -51,6 +51,7 @@ app.route(
       return { id: comment.id };
     },
     hometownSetting: readHometown,
+    avatar: (username) => reddit.getSnoovatarUrl(username),
     postGameDate: () => {
       const gameDate: unknown = context.postData?.gameDate;
       return typeof gameDate === 'string' ? gameDate : null;

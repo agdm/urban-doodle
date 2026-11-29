@@ -752,3 +752,34 @@ test("a subreddit's hometown leads its day, and its Results cover only its own q
     [1, 3, 3]
   );
 });
+
+test("Today and Results carry the viewer's snoovatar when there is one", async () => {
+  const URL = 'https://i.redd.it/snoovatar/avatars/alice.png';
+  const make = (avatar?: (username: string) => Promise<string | undefined>) =>
+    createApi({
+      store: memoryStore(),
+      installStore: memoryStore(),
+      forecast: noForecast,
+      viewer: () => ({
+        userId: 't2_alice',
+        username: 'alice',
+        subreddit: 'nyc',
+      }),
+      now: () => NOW,
+      ...(avatar ? { avatar } : {}),
+    });
+
+  const api = make(() => Promise.resolve(URL));
+  const today: TodayResponse = await (await api.request('/today')).json();
+  assert.equal(today.avatarUrl, URL);
+  const results: ResultsResponse = await (await api.request('/results')).json();
+  assert.equal(results.avatarUrl, URL);
+
+  // No snoovatar, or no lookup: the field is left out and the chart shows a dot.
+  const none: TodayResponse = await (
+    await make(() => Promise.resolve(undefined)).request('/today')
+  ).json();
+  assert.equal(none.avatarUrl, undefined);
+  const off: ResultsResponse = await (await make().request('/results')).json();
+  assert.equal(off.avatarUrl, undefined);
+});

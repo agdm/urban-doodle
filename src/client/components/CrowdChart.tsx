@@ -1,5 +1,5 @@
 import './CrowdChart.css';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   placeMarkers,
   plotArea,
@@ -28,13 +28,18 @@ export type CrowdChartProps = {
   range: TimeRange;
   series: ReadonlyArray<ChartSeries>;
   markers?: ReadonlyArray<CallMarker>;
-  you?: { marker: CallMarker; label: string };
+  // Your call. With `avatarUrl` (your snoovatar) it shows in a ring of your
+  // side's color; without it, or if the image fails, a plain dot.
+  you?: { marker: CallMarker; label: string; avatarUrl?: string };
   outcome?: { winningSide: Side; label: string };
   showLatest?: boolean;
   timeTicks?: ReadonlyArray<ChartTick>;
   pctTicks?: ReadonlyArray<number>;
   box?: ChartBox;
 };
+
+// Radius of your snoovatar on the chart.
+const AVATAR_R = 13;
 
 const DEFAULT_BOX: ChartBox = {
   width: 342,
@@ -72,6 +77,9 @@ export const CrowdChart = ({
     return () => observer.disconnect();
   }, []);
   const box = width ? { ...givenBox, width } : givenBox;
+  const clipId = useId();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+  const avatar = avatarFailed ? undefined : you?.avatarUrl;
   const area = plotArea(box);
   const mid = yForPct(area, 50);
   const primary = series.find((s) => s.emphasis === 'primary');
@@ -151,10 +159,37 @@ export const CrowdChart = ({
 
       {you && youXY ? (
         <g data-part="you" data-side={you.marker.side}>
-          <circle cx={youXY.x} cy={youXY.y} r={8} />
+          {avatar ? (
+            <>
+              <clipPath id={clipId}>
+                <circle cx={youXY.x} cy={youXY.y} r={AVATAR_R} />
+              </clipPath>
+              <circle cx={youXY.x} cy={youXY.y} r={AVATAR_R + 3} />
+              <circle
+                data-part="avatar-backdrop"
+                cx={youXY.x}
+                cy={youXY.y}
+                r={AVATAR_R}
+              />
+              {/* A snoovatar is a full-body picture: fill the circle from
+                  the top so it shows the head. */}
+              <image
+                href={avatar}
+                x={youXY.x - AVATAR_R}
+                y={youXY.y - AVATAR_R}
+                width={AVATAR_R * 2}
+                height={AVATAR_R * 2}
+                preserveAspectRatio="xMidYMin slice"
+                clipPath={`url(#${clipId})`}
+                onError={() => setAvatarFailed(true)}
+              />
+            </>
+          ) : (
+            <circle cx={youXY.x} cy={youXY.y} r={8} />
+          )}
           <text
             x={youXY.x}
-            y={Math.max(area.top + 12, youXY.y - 16)}
+            y={Math.max(area.top + 12, youXY.y - (avatar ? AVATAR_R + 10 : 16))}
             textAnchor={
               youXY.x > (area.left + area.right) / 2 ? 'end' : 'start'
             }

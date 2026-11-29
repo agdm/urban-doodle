@@ -31,6 +31,8 @@ export type LockedScreenProps = {
   shared?: boolean;
   // Resolves to whether the call is now shared (posted, or posted before).
   onShare: (message: string) => Promise<boolean>;
+  // Your snoovatar, drawn at your call on the chart.
+  avatarUrl?: string;
 };
 
 export const LockedScreen = ({
@@ -42,6 +44,7 @@ export const LockedScreen = ({
   onNext,
   onShare,
   shared = false,
+  avatarUrl,
 }: LockedScreenProps) => {
   const { question, subreddit } = detail;
   const choice = formatChoice(question, call.side);
@@ -102,6 +105,7 @@ export const LockedScreen = ({
             you={{
               marker: { at: call.at, side: call.side, yesPct: yesPctAtCall },
               label: `You - ${sideLabel(question.kind, call.side)} at ${call.price}`,
+              ...(avatarUrl ? { avatarUrl } : {}),
             }}
             pctTicks={[0, 50]}
           />

@@ -128,6 +128,7 @@ const QuestionView = ({
       onBack={onBack}
       onNext={() => (next ? onOpen(next.question.id) : onBack())}
       shared={today.shared.includes(questionId)}
+      {...(today.avatarUrl ? { avatarUrl: today.avatarUrl } : {})}
       onShare={async (message) => {
         const result = await postShare(questionId, message);
         if (result.ok || result.alreadyShared) onShared(questionId);
