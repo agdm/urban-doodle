@@ -2,11 +2,13 @@
 // the last week of game days from the NWS climate reports and adds their points to each
 // player's season, then makes sure the current
 // game day is ready: it builds and freezes the day's questions from the NWS
-// forecast and creates the day's post once. Each step is skipped when already
+// forecast, creates the day's post once and pins it in place of yesterday's. Each step is skipped when already
 // done, so hourly runs are safe and a failed run (NWS
 // down, Reddit error) is retried an hour later.
 //
-// Key (install store): post:{date}  string  the id of the game day's post
+// Keys (install store):
+//   post:{date}  string  the id of the game day's post
+//   pinned       string  the daily post the job last pinned
 import { formatShortDate, formatWeekday } from '../../shared/format.ts';
 import { addDays, GAME_TIME_ZONE, localDate } from '../../shared/time.ts';
 import type { ClimateSource } from './climate.ts';
@@ -30,6 +32,42 @@ export type PostCreator = (
   gameDate: string
 ) => Promise<{ id: string }>;
 
+// Pins and unpins posts in the subreddit's sticky slots.
+export type PostPinner = {
+  pin: (postId: string) => Promise<void>;
+  unpin: (postId: string) => Promise<void>;
+};
+
+const PINNED_KEY = 'pinned';
+
+// Pins the day's post and unpins the one the job pinned before it. Runs once
+// per post: if a mod unpins today's post, the job leaves it unpinned. A failed
+// pin is logged and retried next run; a failed unpin (the old post was
+// deleted, or a mod already unpinned it) doesn't stop today's pin.
+const pinDailyPost = async (
+  installStore: Store,
+  pinner: PostPinner,
+  postId: string
+): Promise<boolean> => {
+  const pinned = await installStore.get(PINNED_KEY);
+  if (pinned === postId) return false;
+  if (pinned) {
+    try {
+      await pinner.unpin(pinned);
+    } catch (err) {
+      console.warn(`Unpinning ${pinned} failed`, err);
+    }
+  }
+  try {
+    await pinner.pin(postId);
+  } catch (err) {
+    console.error(`Pinning ${postId} failed`, err);
+    return false;
+  }
+  await installStore.set(PINNED_KEY, postId);
+  return true;
+};
+
 export type DailyDeps = {
   // Shared game data, and per-subreddit data (the day's post id); see stores.ts.
   store: Store;
@@ -37,6 +75,7 @@ export type DailyDeps = {
   forecast: Forecaster;
   climate: ClimateSource;
   createPost: PostCreator;
+  pinner: PostPinner;
   now: Date;
 };
 
@@ -45,6 +84,8 @@ export type DailyResult = {
   questions: number;
   postId: string;
   postCreated: boolean;
+  // Whether this run pinned the post (and unpinned the previous one).
+  pinned: boolean;
   settled: SettleResult[];
 };
 
@@ -62,6 +103,7 @@ export const runDaily = async ({
   forecast,
   climate,
   createPost,
+  pinner,
   now,
 }: DailyDeps): Promise<DailyResult> => {
   const date = localDate(now, GAME_TIME_ZONE);
@@ -101,24 +143,18 @@ export const runDaily = async ({
   }
 
   const existing = await getDailyPostId(installStore, date);
-  if (existing) {
-    return {
-      date,
-      questions: questions.length,
-      postId: existing,
-      postCreated: false,
-      settled,
-    };
+  const postId = existing ?? (await createPost(dailyPostTitle(date), date)).id;
+  if (!existing) {
+    await installStore.set(postKey(date), postId, {
+      expiration: new Date(now.getTime() + KEEP_SECONDS * 1000),
+    });
   }
-  const post = await createPost(dailyPostTitle(date), date);
-  await installStore.set(postKey(date), post.id, {
-    expiration: new Date(now.getTime() + KEEP_SECONDS * 1000),
-  });
   return {
     date,
     questions: questions.length,
-    postId: post.id,
-    postCreated: true,
+    postId,
+    postCreated: !existing,
+    pinned: await pinDailyPost(installStore, pinner, postId),
     settled,
   };
 };

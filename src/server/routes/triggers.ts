@@ -3,7 +3,7 @@ import type { OnAppInstallRequest, TriggerResponse } from '@devvit/web/shared';
 import { context } from '@devvit/web/server';
 import { getDailyClimate } from '../core/climate';
 import { runDaily } from '../core/daily';
-import { createPost } from '../core/post';
+import { createPost, pinner } from '../core/post';
 import { getForecast } from '../core/weather';
 import { gameStore, installStore } from '../stores';
 
@@ -20,6 +20,7 @@ triggers.post('/on-app-install', async (c) => {
       forecast: getForecast,
       climate: getDailyClimate,
       createPost,
+      pinner,
       now: new Date(),
     });
 

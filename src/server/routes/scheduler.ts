@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import type { TaskRequest, TaskResponse } from '@devvit/web/server';
 import { getDailyClimate } from '../core/climate';
 import { runDaily } from '../core/daily';
-import { createPost } from '../core/post';
+import { createPost, pinner } from '../core/post';
 import { getForecast } from '../core/weather';
 import { gameStore, installStore } from '../stores';
 
@@ -18,6 +18,7 @@ scheduler.post('/daily', async (c) => {
       forecast: getForecast,
       climate: getDailyClimate,
       createPost,
+      pinner,
       now: new Date(),
     });
     console.log(`Task ${task.name}: ${JSON.stringify(result)}`);

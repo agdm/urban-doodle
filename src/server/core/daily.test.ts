@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ClimateSource } from './climate.ts';
-import { dailyPostTitle, runDaily, type PostCreator } from './daily.ts';
+import {
+  dailyPostTitle,
+  runDaily,
+  type PostCreator,
+  type PostPinner,
+} from './daily.ts';
 import type { Forecaster } from './questions.ts';
 import { memoryStore } from './store.ts';
 import type { ForecastPeriod } from './weather.ts';
@@ -52,8 +57,28 @@ const setup = () => {
       precipitation: 0,
     });
   };
+  // Each pin and unpin, in order: "pin t3_1", "unpin t3_1".
+  const pins: string[] = [];
+  const failPins = new Set<string>();
+  const pinner: PostPinner = {
+    pin: (id) => {
+      pins.push(`pin ${id}`);
+      return failPins.has(`pin ${id}`)
+        ? Promise.reject(new Error('Reddit down'))
+        : Promise.resolve();
+    },
+    unpin: (id) => {
+      pins.push(`unpin ${id}`);
+      return failPins.has(`unpin ${id}`)
+        ? Promise.reject(new Error('Post deleted'))
+        : Promise.resolve();
+    },
+  };
   return {
     store: memoryStore(),
+    pinner,
+    pins,
+    failPins,
     installStore: memoryStore(),
     createPost,
     forecast,
@@ -83,6 +108,7 @@ test('runDaily builds the questions and creates the post once per game day', asy
     questions: 3,
     postId: 't3_1',
     postCreated: true,
+    pinned: true,
     // Nothing from the last week was built, so there was nothing to settle.
     settled: [],
   });
@@ -93,7 +119,7 @@ test('runDaily builds the questions and creates the post once per game day', asy
 
   // The next hourly run finds both done.
   const again = await runDaily({ ...s, now: FRIDAY_NIGHT });
-  assert.deepEqual(again, { ...first, postCreated: false });
+  assert.deepEqual(again, { ...first, postCreated: false, pinned: false });
   assert.equal(s.fetches(), 3);
   assert.equal(s.titles.length, 1);
 
@@ -200,4 +226,50 @@ test('runDaily warns when a game day leaves the window unsettled', async () => {
       "Game day 2026-11-13 leaves the settle window with q-nyc, q-sea, q-san unsettled; those calls won't be scored",
     ]
   );
+});
+
+test("runDaily pins each day's post in place of the one before", async () => {
+  const s = setup();
+  await runDaily({ ...s, now: FRIDAY_NIGHT });
+  await runDaily({ ...s, now: FRIDAY_NIGHT });
+  await runDaily({ ...s, now: SATURDAY });
+  assert.deepEqual(s.pins, ['pin t3_1', 'unpin t3_1', 'pin t3_2']);
+  assert.equal(await s.installStore.get('pinned'), 't3_2');
+});
+
+test('runDaily retries a failed pin on the next run', async () => {
+  const s = setup();
+  s.failPins.add('pin t3_1');
+  const first = await runDaily({ ...s, now: FRIDAY_NIGHT });
+  assert.equal(first.pinned, false);
+  assert.equal(first.postCreated, true);
+
+  s.failPins.clear();
+  const again = await runDaily({ ...s, now: FRIDAY_NIGHT });
+  assert.equal(again.pinned, true);
+  assert.deepEqual(s.pins, ['pin t3_1', 'pin t3_1']);
+});
+
+test("runDaily still pins today's post when yesterday's can't be unpinned", async () => {
+  const s = setup();
+  await runDaily({ ...s, now: FRIDAY_NIGHT });
+  s.failPins.add('unpin t3_1');
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const next = await runDaily({ ...s, now: SATURDAY });
+    assert.equal(next.pinned, true);
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(await s.installStore.get('pinned'), 't3_2');
+});
+
+test("runDaily pins the day's post when it was made before pinning existed", async () => {
+  const s = setup();
+  await s.installStore.set('post:2026-11-13', 't3_old');
+  const result = await runDaily({ ...s, now: FRIDAY_NIGHT });
+  assert.equal(result.postCreated, false);
+  assert.equal(result.pinned, true);
+  assert.deepEqual(s.pins, ['pin t3_old']);
 });

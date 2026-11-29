@@ -137,6 +137,7 @@ A scheduled task runs at five past every hour, UTC (`scheduler.tasks.daily` in `
 1. Settles any game day from the past week that isn't settled yet, and adds settled days to seasons.
 2. Builds and freezes the current game day's questions if they aren't saved yet.
 3. Creates the day's post once, stamped with its game day (`postData.gameDate`), and saves its id.
+4. Pins the day's post and unpins the one it pinned the day before. It takes the bottom-most free sticky slot, so a mod's own pin in the top slot stays. It pins each post once: if a mod unpins today's post, the job leaves it alone.
 
 Every step is skipped once done, so extra runs are harmless, and a run that hits an NWS or Reddit error is retried an hour later. The post goes up even if NWS is down. Installing the app runs the same job, so a new subreddit gets today's post right away. The **Create a new post** mod menu item still makes an extra, undated post on demand.
 
@@ -201,6 +202,7 @@ Both use the per-subreddit `redis` for now, so All Reddit counts only the curren
 | `scored:{date}` | string | Set once a day's players are scored |
 | `shares:{date}:{userId}` | hash | questionId → comment id |
 | `post:{date}` | string | The day's post id (install store) |
+| `pinned` | string | The daily post the job last pinned (install store) |
 
 `{date}` is the game day, `YYYY-MM-DD` in Eastern time.
 

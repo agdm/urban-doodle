@@ -12,7 +12,7 @@
 - [x] Each post knows its own game day (`postData.gameDate`): an old daily post shows "This was Friday's game" with a button to today's post
 - [x] An old post shows its own results once its day settles (or what happened, if you didn't play), and when it settles before then
 - [x] An unsettled old post shows your locked calls, a settle countdown, and a link to the latest settled results; the results banner names the game day instead of "Yesterday"
-- [ ] Pin (sticky) the day's post and unpin yesterday's
+- [x] Pin (sticky) the day's post and unpin yesterday's (daily job; a mod's unpin sticks)
 - [x] Shared domain types (`src/shared/types.ts`) and scoring/format/chart-geometry helpers with tests
 - [x] Unstyled, prop-driven component library (`src/client/components/`) from the design canvas
 - [x] Today's calls screen (`src/client/screens/TodayScreen.tsx`) on sample data in the `TodayResponse` shape
