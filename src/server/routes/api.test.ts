@@ -11,7 +11,7 @@ import type {
   SplashResponse,
   TodayResponse,
 } from '../../shared/api.ts';
-import type { Viewer } from '../core/calls.ts';
+import { getMarkers, type Viewer } from '../core/calls.ts';
 import type { ClimateSource } from '../core/climate.ts';
 import type { Forecaster } from '../core/questions.ts';
 import type { ForecastPeriod } from '../core/weather.ts';
@@ -782,4 +782,20 @@ test("Today and Results carry the viewer's snoovatar when there is one", async (
   assert.equal(none.avatarUrl, undefined);
   const off: ResultsResponse = await (await make().request('/results')).json();
   assert.equal(off.avatarUrl, undefined);
+});
+
+test("POST /call saves the caller's snoovatar on their chart dot", async () => {
+  const URL = 'https://i.redd.it/snoovatar/avatars/alice.png';
+  const store = memoryStore();
+  const api = createApi({
+    store,
+    installStore: memoryStore(),
+    forecast: noForecast,
+    viewer: () => ({ userId: 't2_alice', username: 'alice', subreddit: 'nyc' }),
+    now: () => NOW,
+    avatar: () => Promise.resolve(URL),
+  });
+  await postCall(api, { questionId: 'q-nyc', side: 'no' });
+  const [dot] = await getMarkers(store, '2026-11-13', 'q-nyc', 'r/nyc');
+  assert.equal(dot?.avatarUrl, URL);
 });

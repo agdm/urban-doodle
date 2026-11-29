@@ -41,7 +41,7 @@
 - [x] Rewrite README.md to describe the game and how to play (required for submission)
 - [x] Your snoovatar on the chart at your call (Locked and Results), with a plain dot when there's none or the image fails
 - [x] Confirm on Reddit that snoovatar images load inside the post (they do; no server proxy needed)
-- [ ] Other players' snoovatars on the call dots
+- [x] Other players' snoovatars on the call dots (saved with each call; plain dot without one)
 - [ ] All-time points total next to the monthly one (probably on Results)
 - [ ] Refresh a Today card's crowd % and players-today count after calling from the card
 - [ ] Headline wording: "the high in New Orleans" instead of "New Orleans's high"

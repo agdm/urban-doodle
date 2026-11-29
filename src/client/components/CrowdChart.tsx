@@ -44,6 +44,8 @@ export type CrowdChartProps = {
 const AVATAR_R = 13;
 const AVATAR_ZOOM = 1.1;
 const AVATAR_HEAD_Y = 0.29;
+// Radius of another player's snoovatar on a call dot.
+const MARKER_R = 7;
 
 const DEFAULT_BOX: ChartBox = {
   width: 342,
@@ -83,6 +85,10 @@ export const CrowdChart = ({
   const box = width ? { ...givenBox, width } : givenBox;
   const clipId = useId();
   const [avatarFailed, setAvatarFailed] = useState(false);
+  // Other players' snoovatars that didn't load: those calls show as dots.
+  const [failedMarkers, setFailedMarkers] = useState<ReadonlySet<string>>(
+    () => new Set()
+  );
   const avatar = avatarFailed ? undefined : you?.avatarUrl;
   const area = plotArea(box);
   const mid = yForPct(area, 50);
@@ -146,15 +152,47 @@ export const CrowdChart = ({
       ))}
 
       <g data-part="markers">
-        {placeMarkers(area, range, markers).map((m) => (
-          <circle
-            key={`${m.at}-${m.side}-${m.x}`}
-            data-side={m.side}
-            cx={m.x}
-            cy={m.y}
-            r={3.5}
-          />
-        ))}
+        {placeMarkers(area, range, markers).map((m, i) => {
+          const key = `${m.at}-${m.side}-${m.x}`;
+          const url =
+            m.avatarUrl && !failedMarkers.has(m.avatarUrl)
+              ? m.avatarUrl
+              : undefined;
+          if (!url) {
+            return (
+              <circle key={key} data-side={m.side} cx={m.x} cy={m.y} r={3.5} />
+            );
+          }
+          // Another player's call: their snoovatar, ringed in their side.
+          const id = `${clipId}-m${i}`;
+          const size = 2 * MARKER_R * AVATAR_ZOOM;
+          return (
+            <g key={key} data-part="marker-avatar" data-side={m.side}>
+              <clipPath id={id}>
+                <circle cx={m.x} cy={m.y} r={MARKER_R} />
+              </clipPath>
+              <circle cx={m.x} cy={m.y} r={MARKER_R + 1.5} />
+              <circle
+                data-part="avatar-backdrop"
+                cx={m.x}
+                cy={m.y}
+                r={MARKER_R}
+              />
+              <image
+                href={url}
+                x={m.x - size / 2}
+                y={m.y - size * AVATAR_HEAD_Y}
+                width={size}
+                height={size}
+                preserveAspectRatio="xMidYMin slice"
+                clipPath={`url(#${id})`}
+                onError={() =>
+                  setFailedMarkers((prev) => new Set(prev).add(url))
+                }
+              />
+            </g>
+          );
+        })}
       </g>
 
       {latestXY ? (

@@ -3,7 +3,8 @@ export type Side = 'yes' | 'no';
 
 export type QuestionKind = 'overUnder' | 'yesNo';
 
-export type QuestionCategory = 'hometown' | 'wild' | 'medium' | 'steady' | 'rain';
+export type QuestionCategory =
+  'hometown' | 'wild' | 'medium' | 'steady' | 'rain';
 
 export type WeatherMetric = 'highTemp' | 'lowTemp' | 'precipitation';
 
@@ -45,9 +46,7 @@ export type Question = {
   settlesAt: string;
 };
 
-export type CrowdScope =
-  | { kind: 'subreddit'; name: string }
-  | { kind: 'all' };
+export type CrowdScope = { kind: 'subreddit'; name: string } | { kind: 'all' };
 
 export type CrowdPoint = {
   at: string;
@@ -64,6 +63,9 @@ export type CallMarker = {
   at: string;
   side: Side;
   yesPct: number;
+  // The caller's snoovatar, saved with the call; the chart draws a plain dot
+  // without it.
+  avatarUrl?: string;
 };
 
 export type Call = {

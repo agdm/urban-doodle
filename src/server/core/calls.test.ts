@@ -159,3 +159,22 @@ test('getMarkers keeps only the latest dots on a busy question', async () => {
   assert.equal(markers.length, MAX_MARKERS);
   assert.equal(markers[0]?.at, new Date(start + 5 * 60_000).toISOString());
 });
+
+test("a call's dot keeps the caller's snoovatar", async () => {
+  const store = memoryStore();
+  const url = 'https://i.redd.it/snoovatar/avatars/alice.png';
+  await placeCall(store, { ...base, avatarUrl: url });
+  await placeCall(store, { ...base, userId: 't2_bob', side: 'no' });
+  const markers = await getMarkers(store, base.date, base.questionId, 'r/nyc');
+  assert.deepEqual(
+    markers.map((m) => m.avatarUrl),
+    [url, undefined]
+  );
+});
+
+test("a dot ignores a stored snoovatar that isn't https", async () => {
+  const store = memoryStore();
+  await placeCall(store, { ...base, avatarUrl: 'http://example.com/a.png' });
+  const [marker] = await getMarkers(store, base.date, base.questionId, 'r/nyc');
+  assert.equal(marker?.avatarUrl, undefined);
+});

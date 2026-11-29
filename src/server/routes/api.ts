@@ -354,6 +354,7 @@ export const createApi = ({
       date: day.today.date,
       userId: who.userId,
       ...(who.username ? { username: who.username } : {}),
+      ...(await withAvatar(who)),
       subreddit: who.subreddit,
       questionId: request.questionId,
       side: request.side,

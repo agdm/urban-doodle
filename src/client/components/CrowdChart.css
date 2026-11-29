@@ -41,8 +41,15 @@
   stroke-dasharray: 5 4;
 }
 
-[data-component='crowd-chart'] [data-part='markers'] circle {
+[data-component='crowd-chart'] [data-part='markers'] > circle {
   opacity: 0.55;
+}
+
+/* Another player's snoovatar: a thin ring in their side's color. */
+[data-component='crowd-chart']
+  [data-part='marker-avatar']
+  [data-part='avatar-backdrop'] {
+  fill: var(--color-surface);
 }
 
 [data-component='crowd-chart'] [data-side='yes'] {

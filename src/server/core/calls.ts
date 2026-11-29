@@ -50,9 +50,13 @@ const parseMarker = (raw: string): CallMarker | null => {
     const at: unknown = Reflect.get(value, 'at');
     const side: unknown = Reflect.get(value, 'side');
     const yesPct: unknown = Reflect.get(value, 'yesPct');
-    return typeof at === 'string' && isSide(side) && typeof yesPct === 'number'
-      ? { at, side, yesPct }
-      : null;
+    const avatarUrl: unknown = Reflect.get(value, 'avatarUrl');
+    if (typeof at !== 'string' || !isSide(side) || typeof yesPct !== 'number') {
+      return null;
+    }
+    return typeof avatarUrl === 'string' && avatarUrl.startsWith('https://')
+      ? { at, side, yesPct, avatarUrl }
+      : { at, side, yesPct };
   } catch {
     return null;
   }
@@ -203,6 +207,8 @@ export type PlaceCall = {
   date: string;
   userId: string;
   username?: string;
+  // The caller's snoovatar, saved on their chart dot.
+  avatarUrl?: string;
   subreddit: string;
   questionId: string;
   side: Side;
@@ -254,7 +260,12 @@ export const placeCall = async (
     // A dot on the subreddit chart (the All Reddit chart shows none).
     if (scope !== 'all') {
       const marks = marksKey(p.date, p.questionId, scope);
-      const marker: CallMarker = { at: call.at, side: p.side, yesPct };
+      const marker: CallMarker = {
+        at: call.at,
+        side: p.side,
+        yesPct,
+        ...(p.avatarUrl ? { avatarUrl: p.avatarUrl } : {}),
+      };
       await store.hSet(marks, { [p.userId]: JSON.stringify(marker) });
       await store.expire(marks, KEEP_SECONDS);
     }
