@@ -40,7 +40,7 @@
 - [x] Splash card in the feed from the design (`splash.tsx`, `GET /api/splash`): live questions and crowd lean, players today, lock time, rank; old posts point to their results
 - [x] Rewrite README.md to describe the game and how to play (required for submission)
 - [x] Your snoovatar on the chart at your call (Locked and Results), with a plain dot when there's none or the image fails
-- [ ] Confirm on Reddit that snoovatar images load inside the post; if they're blocked, serve them through the server (needs `i.redd.it` in `permissions.http.domains`)
+- [x] Confirm on Reddit that snoovatar images load inside the post (they do; no server proxy needed)
 - [ ] Other players' snoovatars on the call dots
 - [ ] All-time points total next to the monthly one (probably on Results)
 - [ ] Refresh a Today card's crowd % and players-today count after calling from the card
