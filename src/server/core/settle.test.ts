@@ -23,10 +23,19 @@ const saturday: ForecastPeriod = {
   isDaytime: true,
   temperature: 53,
   temperatureUnit: 'F',
-  precipitationChance: 70,
-  shortForecast: 'Rain',
+  precipitationChance: 0,
+  shortForecast: 'Cloudy',
 };
-const forecast: Forecaster = () => Promise.resolve({ periods: [saturday], hourly: [] });
+// Rain likely in Seattle (a rain question), dry elsewhere (high questions).
+const forecast: Forecaster = (lat) =>
+  Promise.resolve({
+    periods: [
+      lat > 45
+        ? { ...saturday, precipitationChance: 70, shortForecast: 'Rain' }
+        : saturday,
+    ],
+    hourly: [],
+  });
 
 // Saturday's reports: New York 50 (Under 52.5 wins), Seattle 0.31 in (Yes),
 // San Diego 57 (Over 52.5 wins).

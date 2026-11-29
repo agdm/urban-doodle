@@ -3,11 +3,13 @@ import assert from 'node:assert/strict';
 import { gameDayTimes } from './gameDay.ts';
 import {
   buildQuestion,
+  CITIES,
   climateSiteFor,
+  DAY_SLOTS,
   dayHigh,
   dayRainChance,
   getQuestions,
-  SLOTS,
+  RAIN_RANGE,
   type Forecaster,
 } from './questions.ts';
 import { memoryStore } from './store.ts';
@@ -22,7 +24,8 @@ const period = (over: Partial<ForecastPeriod>): ForecastPeriod => ({
   isDaytime: true,
   temperature: 53,
   temperatureUnit: 'F',
-  precipitationChance: 20,
+  // Dry by default, so a fixture gets a high-temperature question.
+  precipitationChance: 0,
   shortForecast: 'Mostly Sunny',
   ...over,
 });
@@ -43,7 +46,7 @@ const week = (high: number): ForecastPeriod[] => [
   period({ temperature: high }),
 ];
 
-const [nyc, seattle] = SLOTS;
+const [nyc, seattle] = DAY_SLOTS;
 
 // A forecast with only the 12-hour blocks (no hourly forecast).
 const blocks = (periods: ForecastPeriod[]) => ({ periods, hourly: [] });
@@ -240,10 +243,50 @@ test('getQuestions stores nothing when a city fails, so the next request retries
   assert.equal(full.length, 3);
 });
 
-test('every city settles from a climate report station, and is forecast there', () => {
-  for (const slot of SLOTS) {
-    assert.match(slot.climateSite, /^[A-Z]{3}$/);
-    assert.equal(climateSiteFor(slot.city.id), slot.climateSite);
+test('every city settles from its own climate report station, and is forecast there', () => {
+  assert.equal(CITIES.length, 20);
+  const ids = new Set(CITIES.map((c) => c.city.id));
+  const sites = new Set(CITIES.map((c) => c.climateSite));
+  assert.equal(ids.size, CITIES.length);
+  assert.equal(sites.size, CITIES.length);
+  for (const station of CITIES) {
+    assert.match(station.climateSite, /^[A-Z]{3}$/);
+    assert.equal(climateSiteFor(station.city.id), station.climateSite);
+    // A real IANA zone, or this throws.
+    new Intl.DateTimeFormat('en-US', { timeZone: station.city.timeZone });
+    assert.ok(station.lat > 24 && station.lat < 50, station.city.name);
+    assert.ok(station.lon > -125 && station.lon < -66, station.city.name);
   }
   assert.equal(climateSiteFor('nowhere'), undefined);
+});
+
+test('the cities already played keep their ids, so their days still settle', () => {
+  assert.equal(climateSiteFor('nyc'), 'NYC');
+  assert.equal(climateSiteFor('sea'), 'SEA');
+  assert.equal(climateSiteFor('san'), 'SAN');
+});
+
+test('buildQuestion asks about rain only when the day is a real call', () => {
+  assert.ok(seattle);
+  const kindAt = (chance: number) =>
+    buildQuestion(
+      seattle,
+      times,
+      blocks([period({ precipitationChance: chance })])
+    )?.kind;
+  assert.equal(kindAt(RAIN_RANGE.min - 1), 'overUnder');
+  assert.equal(kindAt(RAIN_RANGE.min), 'yesNo');
+  assert.equal(kindAt(RAIN_RANGE.max), 'yesNo');
+  assert.equal(kindAt(RAIN_RANGE.max + 1), 'overUnder');
+});
+
+test('buildQuestion labels the question by its type unless the slot says otherwise', () => {
+  assert.ok(nyc && seattle);
+  const wet = blocks([period({ precipitationChance: 50 })]);
+  const dry = blocks([period({ precipitationChance: 0 })]);
+  assert.equal(buildQuestion(seattle, times, wet)?.category, 'rain');
+  assert.equal(buildQuestion(seattle, times, dry)?.category, 'steady');
+  // New York is the test hometown either way.
+  assert.equal(buildQuestion(nyc, times, wet)?.category, 'hometown');
+  assert.equal(buildQuestion(nyc, times, wet)?.kind, 'yesNo');
 });

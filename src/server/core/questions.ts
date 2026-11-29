@@ -11,9 +11,10 @@ import type { Forecast, ForecastPeriod } from './weather.ts';
 
 export type Forecaster = (lat: number, lon: number) => Promise<Forecast>;
 
-type Slot = {
-  // Matches the sample question ids, so the sample crowds and trends still line up.
-  id: string;
+// A city the game can ask about, and the station that settles it.
+export type CityStation = {
+  // Stored on each question; settling looks the station up by it, so never
+  // change an id once it has been played.
   city: City;
   // The NWS Daily Climate Report location that settles the question (CLI{site}).
   climateSite: string;
@@ -21,48 +22,167 @@ type Slot = {
   // forecast for the place that settles it.
   lat: number;
   lon: number;
-  kind: 'high' | 'rain';
-  category: QuestionCategory;
+};
+
+// The cities. Every one has a daily climate report; most report from the main
+// airport, New York from Central Park.
+export const CITIES: CityStation[] = [
+  {
+    city: { id: 'nyc', name: 'New York', timeZone: 'America/New_York' },
+    climateSite: 'NYC', // Central Park
+    lat: 40.78333,
+    lon: -73.96667,
+  },
+  {
+    city: { id: 'bos', name: 'Boston', timeZone: 'America/New_York' },
+    climateSite: 'BOS', // Logan International
+    lat: 42.36056,
+    lon: -71.01056,
+  },
+  {
+    city: { id: 'phl', name: 'Philadelphia', timeZone: 'America/New_York' },
+    climateSite: 'PHL', // Philadelphia International
+    lat: 39.87327,
+    lon: -75.22678,
+  },
+  {
+    city: { id: 'dc', name: 'Washington, DC', timeZone: 'America/New_York' },
+    climateSite: 'DCA', // Reagan National
+    lat: 38.84833,
+    lon: -77.03417,
+  },
+  {
+    city: { id: 'atl', name: 'Atlanta', timeZone: 'America/New_York' },
+    climateSite: 'ATL', // Hartsfield-Jackson
+    lat: 33.64028,
+    lon: -84.42694,
+  },
+  {
+    city: { id: 'mia', name: 'Miami', timeZone: 'America/New_York' },
+    climateSite: 'MIA', // Miami International
+    lat: 25.79056,
+    lon: -80.31639,
+  },
+  {
+    city: { id: 'det', name: 'Detroit', timeZone: 'America/Detroit' },
+    climateSite: 'DTW', // Detroit Metropolitan Wayne County
+    lat: 42.23139,
+    lon: -83.33083,
+  },
+  {
+    city: { id: 'chi', name: 'Chicago', timeZone: 'America/Chicago' },
+    climateSite: 'ORD', // O'Hare
+    lat: 41.97972,
+    lon: -87.90444,
+  },
+  {
+    city: { id: 'msp', name: 'Minneapolis', timeZone: 'America/Chicago' },
+    climateSite: 'MSP', // Minneapolis-St. Paul International
+    lat: 44.88306,
+    lon: -93.22889,
+  },
+  {
+    city: { id: 'dal', name: 'Dallas', timeZone: 'America/Chicago' },
+    climateSite: 'DFW', // Dallas/Fort Worth International
+    lat: 32.89743,
+    lon: -97.02196,
+  },
+  {
+    city: { id: 'hou', name: 'Houston', timeZone: 'America/Chicago' },
+    climateSite: 'IAH', // Bush Intercontinental
+    lat: 29.9844,
+    lon: -95.36074,
+  },
+  {
+    city: { id: 'nol', name: 'New Orleans', timeZone: 'America/Chicago' },
+    climateSite: 'MSY', // Louis Armstrong International
+    lat: 29.99278,
+    lon: -90.25083,
+  },
+  {
+    city: { id: 'den', name: 'Denver', timeZone: 'America/Denver' },
+    climateSite: 'DEN', // Denver International
+    lat: 39.84658,
+    lon: -104.65622,
+  },
+  {
+    city: { id: 'phx', name: 'Phoenix', timeZone: 'America/Phoenix' },
+    climateSite: 'PHX', // Sky Harbor
+    lat: 33.4278,
+    lon: -112.00347,
+  },
+  {
+    city: { id: 'lv', name: 'Las Vegas', timeZone: 'America/Los_Angeles' },
+    climateSite: 'LAS', // Harry Reid International
+    lat: 36.07188,
+    lon: -115.1634,
+  },
+  {
+    city: { id: 'la', name: 'Los Angeles', timeZone: 'America/Los_Angeles' },
+    climateSite: 'LAX', // Los Angeles International
+    lat: 33.93806,
+    lon: -118.38889,
+  },
+  {
+    city: { id: 'san', name: 'San Diego', timeZone: 'America/Los_Angeles' },
+    climateSite: 'SAN', // San Diego International (Lindbergh Field)
+    lat: 32.73361,
+    lon: -117.18306,
+  },
+  {
+    city: { id: 'sf', name: 'San Francisco', timeZone: 'America/Los_Angeles' },
+    climateSite: 'SFO', // San Francisco International
+    lat: 37.61961,
+    lon: -122.36558,
+  },
+  {
+    city: { id: 'pdx', name: 'Portland', timeZone: 'America/Los_Angeles' },
+    climateSite: 'PDX', // Portland International
+    lat: 45.59578,
+    lon: -122.60917,
+  },
+  {
+    city: { id: 'sea', name: 'Seattle', timeZone: 'America/Los_Angeles' },
+    climateSite: 'SEA', // Seattle-Tacoma International
+    lat: 47.44472,
+    lon: -122.31361,
+  },
+];
+
+export const cityStation = (cityId: string): CityStation | undefined =>
+  CITIES.find((station) => station.city.id === cityId);
+
+// The climate report location that settles a city's questions.
+export const climateSiteFor = (cityId: string): string | undefined =>
+  cityStation(cityId)?.climateSite;
+
+// One of the day's questions: which city, and a category to show instead of
+// the one picked from its question type.
+export type Slot = {
+  // Matches the sample question ids, so the sample crowds and trends still line up.
+  id: string;
+  station: CityStation;
+  category?: QuestionCategory;
+};
+
+const slot = (id: string, cityId: string, category?: QuestionCategory) => {
+  const station = cityStation(cityId);
+  if (!station) throw new Error(`No city ${cityId}`);
+  return { id, station, ...(category ? { category } : {}) };
 };
 
 // Today's three questions. The hometown is New York for testing (see
 // HOMETOWN_SUB in shared/sampleData.ts).
-// The climate report location that settles a city's questions.
-export const climateSiteFor = (cityId: string): string | undefined =>
-  SLOTS.find((slot) => slot.city.id === cityId)?.climateSite;
-
-export const SLOTS: Slot[] = [
-  {
-    id: 'q-nyc',
-    city: { id: 'nyc', name: 'New York', timeZone: 'America/New_York' },
-    // KNYC, Central Park.
-    climateSite: 'NYC',
-    lat: 40.78333,
-    lon: -73.96667,
-    kind: 'high',
-    category: 'hometown',
-  },
-  {
-    id: 'q-sea',
-    city: { id: 'sea', name: 'Seattle', timeZone: 'America/Los_Angeles' },
-    // KSEA, Seattle-Tacoma International Airport.
-    climateSite: 'SEA',
-    lat: 47.44472,
-    lon: -122.31361,
-    kind: 'rain',
-    category: 'rain',
-  },
-  {
-    id: 'q-san',
-    city: { id: 'san', name: 'San Diego', timeZone: 'America/Los_Angeles' },
-    // KSAN, San Diego International Airport (Lindbergh Field).
-    climateSite: 'SAN',
-    lat: 32.73361,
-    lon: -117.18306,
-    kind: 'high',
-    category: 'steady',
-  },
+export const DAY_SLOTS: Slot[] = [
+  slot('q-nyc', 'nyc', 'hometown'),
+  slot('q-sea', 'sea'),
+  slot('q-san', 'san'),
 ];
+
+// A city gets a rain question when the whole-day chance is in this range, so
+// the call is a real one, and a high-temperature question otherwise (Phoenix
+// at 0% or Seattle at 95% would be free points).
+export const RAIN_RANGE = { min: 20, max: 80 };
 
 const KEEP_SECONDS = 30 * 24 * 60 * 60;
 
@@ -130,22 +250,28 @@ export const dayHigh = (
 };
 
 export const buildQuestion = (
-  slot: Slot,
+  { id, station, category }: Slot,
   times: GameDayTimes,
   { periods, hourly }: Forecast
 ): Question | null => {
+  const { city } = station;
   const period = daytimePeriod(periods, times.weatherDate);
   if (!period || period.temperatureUnit !== 'F') return null;
   const note = period.shortForecast.toLowerCase();
+  const rainChance = dayRainChance(periods, times.weatherDate);
+  const rain =
+    rainChance !== null &&
+    rainChance >= RAIN_RANGE.min &&
+    rainChance <= RAIN_RANGE.max;
   const base = {
-    id: slot.id,
-    city: slot.city,
-    category: slot.category,
+    id,
+    city,
+    category: category ?? (rain ? 'rain' : 'steady'),
     ...(note ? { note } : {}),
     ...times,
   };
 
-  if (slot.kind === 'rain') {
+  if (rain) {
     return {
       ...base,
       kind: 'yesNo',
@@ -155,12 +281,9 @@ export const buildQuestion = (
         value: 0.01,
         unit: 'in',
       },
-      forecast: {
-        value: dayRainChance(periods, times.weatherDate) ?? 0,
-        unit: '%',
-      },
+      forecast: { value: rainChance, unit: '%' },
       prompt: 'Measurable rain tomorrow?',
-      headline: `Will ${slot.city.name} get measurable rain on ${formatWeekday(times.weatherDate)} (midnight to midnight)?`,
+      headline: `Will ${city.name} get measurable rain on ${formatWeekday(times.weatherDate)} (midnight to midnight)?`,
     };
   }
 
@@ -170,7 +293,7 @@ export const buildQuestion = (
   // miss the afternoon peak, so they only ever raise the daytime high.
   const high = Math.max(
     period.temperature,
-    dayHigh(hourly, times.weatherDate, slot.city.timeZone) ?? period.temperature
+    dayHigh(hourly, times.weatherDate, city.timeZone) ?? period.temperature
   );
   const line = high - 0.5;
   return {
@@ -179,7 +302,7 @@ export const buildQuestion = (
     rule: { metric: 'highTemp', comparison: 'gt', value: line, unit: 'F' },
     forecast: { value: high, unit: 'F' },
     prompt: `High over ${line}°F?`,
-    headline: `Will ${slot.city.name}'s high be over ${line}°F?`,
+    headline: `Will ${city.name}'s high be over ${line}°F?`,
   };
 };
 
@@ -240,17 +363,18 @@ export const getQuestions = async (
 
   const times = gameDayTimes(date);
   const built = await Promise.all(
-    SLOTS.map(async (slot) => {
+    DAY_SLOTS.map(async (slot) => {
+      const { city, lat, lon } = slot.station;
       try {
-        return buildQuestion(slot, times, await forecast(slot.lat, slot.lon));
+        return buildQuestion(slot, times, await forecast(lat, lon));
       } catch (err) {
-        console.error(`Forecast for ${slot.city.name} failed`, err);
+        console.error(`Forecast for ${city.name} failed`, err);
         return null;
       }
     })
   );
   const questions = built.filter((q): q is Question => q !== null);
-  if (questions.length < SLOTS.length) return questions;
+  if (questions.length < DAY_SLOTS.length) return questions;
 
   // Only the first request to finish stores its set; the rest read it back, so
   // a forecast update between two requests can't change the line.

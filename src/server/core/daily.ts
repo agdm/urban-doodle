@@ -13,7 +13,7 @@ import { formatShortDate, formatWeekday } from '../../shared/format.ts';
 import { addDays, GAME_TIME_ZONE, localDate } from '../../shared/time.ts';
 import type { ClimateSource } from './climate.ts';
 import { gameDayTimes } from './gameDay.ts';
-import { getQuestions, SLOTS, type Forecaster } from './questions.ts';
+import { DAY_SLOTS, getQuestions, type Forecaster } from './questions.ts';
 import { scoreDay } from './season.ts';
 import { settleDay, type SettleResult } from './settle.ts';
 import type { Store } from './store.ts';
@@ -132,13 +132,13 @@ export const runDaily = async ({
     }
   }
 
-  // Fewer than SLOTS.length means NWS failed for a city; nothing was frozen,
+  // Fewer than DAY_SLOTS.length means NWS failed for a city; nothing was frozen,
   // so the next run (or the first player request) tries again. The post goes
   // up anyway, and that city shows its sample question until then.
   const questions = await getQuestions(store, forecast, date);
-  if (questions.length < SLOTS.length) {
+  if (questions.length < DAY_SLOTS.length) {
     console.warn(
-      `Daily ${date}: built ${questions.length} of ${SLOTS.length} questions`
+      `Daily ${date}: built ${questions.length} of ${DAY_SLOTS.length} questions`
     );
   }
 

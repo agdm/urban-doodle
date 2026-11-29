@@ -18,7 +18,8 @@ import { memoryStore } from './store.ts';
 const DATE = '2026-11-13';
 const SETTLED = new Date('2026-11-15T12:00:00Z');
 
-const forecast: Forecaster = () =>
+// Rain likely in Seattle (a rain question), dry elsewhere (high questions).
+const forecast: Forecaster = (lat) =>
   Promise.resolve({
     periods: [
       {
@@ -27,7 +28,7 @@ const forecast: Forecaster = () =>
         isDaytime: true,
         temperature: 53,
         temperatureUnit: 'F',
-        precipitationChance: 70,
+        precipitationChance: lat > 45 ? 70 : 0,
         shortForecast: 'Rain',
       },
     ],

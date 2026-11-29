@@ -95,14 +95,17 @@ devvit.json          app manifest: entrypoints, permissions, scheduler, triggers
 
 Each game day's questions are built once from the NWS forecast for tomorrow, then frozen in Redis (`questions:{date}`) so the line doesn't move when NWS updates its forecast. The daily job builds them just after midnight; the first player request builds them if the job hasn't yet.
 
-- **Cities** are listed in `SLOTS` in `src/server/core/questions.ts`. Each city is forecast at the weather station that settles it.
+- **Cities.** There are 20, listed in `CITIES` in `src/server/core/questions.ts`. Each is forecast at the station whose daily climate report settles it: the main airport, except New York, which uses Central Park. A city's id is stored on its questions, and settling looks up the station by it, so a played id never changes.
 
-  | City | Station | Question |
-  | --- | --- | --- |
-  | New York | KNYC, Central Park | High temperature |
-  | Seattle | KSEA, Seattle-Tacoma airport | Measurable rain |
-  | San Diego | KSAN, Lindbergh Field | High temperature |
+  | Time zone | Cities (climate report station) |
+  | --- | --- |
+  | Eastern | New York (NYC), Boston (BOS), Philadelphia (PHL), Washington, DC (DCA), Atlanta (ATL), Miami (MIA), Detroit (DTW) |
+  | Central | Chicago (ORD), Minneapolis (MSP), Dallas (DFW), Houston (IAH), New Orleans (MSY) |
+  | Mountain | Denver (DEN), Phoenix (PHX, no daylight saving) |
+  | Pacific | Las Vegas (LAS), Los Angeles (LAX), San Diego (SAN), San Francisco (SFO), Portland (PDX), Seattle (SEA) |
 
+- **The day's questions** are New York, Seattle and San Diego for now (`DAY_SLOTS`). A daily pick from all 20, with each subreddit's hometown, is coming next.
+- **Question type** is picked each day from the forecast. A city gets a rain question when the whole-day chance is between 20% and 80% (`RAIN_RANGE`), and a high-temperature question otherwise, so a city never gets a near-certain rain call.
 - **High lines** sit half a degree under the forecast high, so there's never a push. The forecast high is NWS's daytime high, raised if the hourly forecast has a warmer hour anywhere in the day, for example on a mild night before a front (`dayHigh`).
 - **Rain** covers the whole date, midnight to midnight. Its chance combines the daytime forecast block with half of each overnight block (`dayRainChance`).
 - **If NWS fails** for a city, nothing is saved and the next request tries again. In the meantime that city shows its sample question.

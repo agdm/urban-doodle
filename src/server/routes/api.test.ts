@@ -91,7 +91,7 @@ test('GET /results is empty before any of your calls have settled', async () => 
 
 test('calls settle into Results and Today two days later', async () => {
   const store = memoryStore();
-  const forecast: Forecaster = () =>
+  const forecast: Forecaster = (lat) =>
     Promise.resolve(
       blocks([
         {
@@ -100,7 +100,8 @@ test('calls settle into Results and Today two days later', async () => {
           isDaytime: true,
           temperature: 53,
           temperatureUnit: 'F',
-          precipitationChance: 70,
+          // Seattle gets a rain question, the dry cities high ones.
+          precipitationChance: lat > 45 ? 70 : 0,
           shortForecast: 'Rain',
         },
       ])
@@ -319,7 +320,7 @@ test('two subreddit installs sharing the global store see one All Reddit crowd a
 });
 
 test('Today and the question screen show the questions built from the NWS forecast', async () => {
-  const forecast: Forecaster = () =>
+  const forecast: Forecaster = (lat) =>
     Promise.resolve(
       blocks([
         {
@@ -328,7 +329,8 @@ test('Today and the question screen show the questions built from the NWS foreca
           isDaytime: true,
           temperature: 47,
           temperatureUnit: 'F',
-          precipitationChance: 90,
+          // Seattle gets a rain question, the dry cities high ones.
+          precipitationChance: lat > 45 ? 80 : 0,
           shortForecast: 'Rain',
         },
       ])
@@ -349,11 +351,11 @@ test('Today and the question screen show the questions built from the NWS foreca
   const detail: QuestionResponse = await (
     await api.request('/question/q-sea')
   ).json();
-  assert.deepEqual(detail.question.forecast, { value: 90, unit: '%' });
+  assert.deepEqual(detail.question.forecast, { value: 80, unit: '%' });
 });
 
 test('a forecast question starts its crowd from the forecast and draws its trend from real calls', async () => {
-  const forecast: Forecaster = () =>
+  const forecast: Forecaster = (lat) =>
     Promise.resolve(
       blocks([
         {
@@ -362,7 +364,8 @@ test('a forecast question starts its crowd from the forecast and draws its trend
           isDaytime: true,
           temperature: 47,
           temperatureUnit: 'F',
-          precipitationChance: 90,
+          // Seattle gets a rain question, the dry cities high ones.
+          precipitationChance: lat > 45 ? 80 : 0,
           shortForecast: 'Rain',
         },
       ])
@@ -375,16 +378,16 @@ test('a forecast question starts its crowd from the forecast and draws its trend
     now: () => NOW,
   });
 
-  // Before any calls: rain at the 90% NWS chance, the high line slightly Over, a flat line from the open.
+  // Before any calls: rain at the 80% NWS chance, the high line slightly Over, a flat line from the open.
   const before: QuestionResponse = await (
     await api.request('/question/q-sea')
   ).json();
-  assert.equal(before.yesPct, 90);
+  assert.equal(before.yesPct, 80);
   assert.equal(before.subreddit.callCount, 0);
   assert.deepEqual(before.markers, []);
   assert.deepEqual(
     before.subreddit.points.map((p) => p.yesPct),
-    [90, 90]
+    [80, 80]
   );
   assert.equal(before.subreddit.points[0]?.at, before.question.opensAt);
   const today: TodayResponse = await (await api.request('/today')).json();
@@ -397,22 +400,22 @@ test('a forecast question starts its crowd from the forecast and draws its trend
   const placed: CallResponse = await (
     await postCall(api, { questionId: 'q-sea', side: 'no' })
   ).json();
-  assert.equal(placed.call.price, 10);
+  assert.equal(placed.call.price, 20);
 
   const after: QuestionResponse = await (
     await api.request('/question/q-sea')
   ).json();
-  // (90 * 10 + 0) / 11
-  assert.equal(after.yesPct, 82);
+  // (80 * 10 + 0) / 11
+  assert.equal(after.yesPct, 73);
   assert.equal(after.subreddit.callCount, 1);
   assert.equal(after.all.callCount, 1);
   assert.deepEqual(
     after.subreddit.points.map((p) => p.yesPct),
-    [90, 82, 82]
+    [80, 73, 73]
   );
   // The call shows as a dot on the chart, where the crowd stood after it.
   assert.deepEqual(after.markers, [
-    { at: placed.call.at, side: 'no', yesPct: 82 },
+    { at: placed.call.at, side: 'no', yesPct: 73 },
   ]);
 });
 
