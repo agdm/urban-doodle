@@ -88,7 +88,7 @@ src/
   server/
     index.ts         Hono server: /api/* for the client, /internal/* for Devvit
     stores.ts        the one place that picks the Redis keyspaces
-    routes/          api.ts, scheduler.ts, triggers.ts, menu.ts, forms.ts
+    routes/          api.ts, scheduler.ts, triggers.ts, menu.ts
     core/            game logic: questions, calls, settlement, seasons, daily job
   shared/            types, scoring rules, formatting and time helpers
 devvit.json          app manifest: entrypoints, permissions, scheduler, triggers
@@ -181,7 +181,7 @@ Messages are 1–500 characters. Each call can be shared once, and a failed post
 | `POST /api/call` | Saves a call: `{ questionId, side }` |
 | `POST /api/share` | Posts your call as a comment: `{ questionId, message }` |
 
-Request and response types live in `src/shared/api.ts`. Devvit calls `/internal/*` routes for the scheduler, the install trigger, the mod menu and forms; each must match an entry in `devvit.json`.
+Request and response types live in `src/shared/api.ts`. Devvit calls `/internal/*` routes for the scheduler, the install trigger, and the mod menu; each must match an entry in `devvit.json`.
 
 ## Data
 
