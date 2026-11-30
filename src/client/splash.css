@@ -1,9 +1,22 @@
-/* The inline view in the feed: a dark card that opens the game. */
+/* The inline view in the feed: a dark card that opens the game.
+   Reddit prohibits scrolling inside inline webviews, so the page is locked to
+   the post's height and the card never grows past it. Content that doesn't
+   fit is dropped by the max-height rules at the end of this file, never
+   scrolled. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 [data-screen='splash'] {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  height: 100%;
   overflow: hidden;
   background: var(--color-night);
   color: var(--color-on-night);
@@ -150,4 +163,55 @@
   gap: 12px;
   font-size: 12px;
   color: var(--color-night-muted);
+}
+
+/* Short posts (Reddit's mobile apps can draw a tall post well under 512px).
+   Shed content from least to most important so the button always shows. */
+@media (max-height: 480px) {
+  [data-screen='splash'] [data-part='header'] {
+    gap: 6px;
+    padding-top: 18px;
+  }
+
+  [data-screen='splash'] h1 {
+    font-size: 44px;
+  }
+
+  [data-screen='splash'] [data-part='tagline'] {
+    display: none;
+  }
+
+  [data-screen='splash'] [data-part='footer'] {
+    padding: 16px 24px 18px;
+  }
+}
+
+@media (max-height: 400px) {
+  [data-screen='splash'] [data-part='lines'],
+  [data-screen='splash'] [data-part='calls-title'] {
+    display: none;
+  }
+
+  [data-screen='splash'] [data-part='calls'] {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    margin-top: 12px;
+  }
+
+  [data-screen='splash'] [data-part='call-row'] {
+    min-height: 34px;
+    padding: 6px 12px;
+  }
+}
+
+@media (max-height: 300px) {
+  [data-screen='splash'] [data-part='calls'],
+  [data-screen='splash'] [data-part='meta'] {
+    display: none;
+  }
+
+  [data-screen='splash'] [data-part='footer'] {
+    margin-top: auto;
+  }
 }
