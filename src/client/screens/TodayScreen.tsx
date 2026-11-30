@@ -25,6 +25,7 @@ export type TodayScreenProps = {
   onCall: (questionId: string, side: Side) => void;
   onOpenResults: () => void;
   onLeaderboard: () => void;
+  sound?: { on: boolean; onToggle: () => void };
 };
 
 export const TodayScreen = ({
@@ -35,6 +36,7 @@ export const TodayScreen = ({
   onCall,
   onOpenResults,
   onLeaderboard,
+  sound,
 }: TodayScreenProps) => {
   const calledSide = new Map(today.calls.map((c) => [c.questionId, c.side]));
 
@@ -44,6 +46,7 @@ export const TodayScreen = ({
         title="Highball"
         subtitle={`${formatShortDate(today.date)} - calls on ${formatWeekday(today.weatherDate)}'s weather`}
         stats={today.stats}
+        {...(sound ? { sound } : {})}
       />
       {today.yesterday.length > 0 ? (
         <ResultsTeaser

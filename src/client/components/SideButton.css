@@ -48,3 +48,19 @@
   outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
+
+[data-component='side-button'] {
+  transition:
+    transform 120ms ease-out,
+    background-color 200ms ease-out,
+    color 200ms ease-out;
+}
+
+[data-component='side-button']:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* The moment a side is called, it pops. */
+[data-component='side-button'][aria-pressed='true'] {
+  animation: hb-pop 320ms ease-out;
+}

@@ -38,3 +38,16 @@
   font-size: 12px;
   color: var(--color-muted);
 }
+
+/* The rest of the screen follows the confirmation in. */
+[data-screen='locked'] > [data-component='payout-tiles'] {
+  animation: hb-rise 320ms ease-out 300ms both;
+}
+
+[data-screen='locked'] > [data-part='crowd'] {
+  animation: hb-rise 320ms ease-out 380ms both;
+}
+
+[data-screen='locked'] > [data-component='share-call-card'] {
+  animation: hb-rise 320ms ease-out 460ms both;
+}

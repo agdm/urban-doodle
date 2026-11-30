@@ -60,3 +60,11 @@
   /* An always-dark token: the hero stays dark in both themes. */
   color: var(--color-night-muted);
 }
+
+[data-component='result-hero'] [data-component='streak-badge'] {
+  animation: hb-bump 450ms ease-out 900ms both;
+}
+
+[data-component='result-hero'] [data-part='summary'] {
+  animation: hb-fade 400ms ease-out 700ms both;
+}

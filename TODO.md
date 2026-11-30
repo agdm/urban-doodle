@@ -47,3 +47,5 @@
 - [x] Headline wording: "Will the high in New Orleans be over …?" for every city
 - [x] Feed card button for partial calls: "Finish your calls (1 of 3)"
 - [ ] Playtest on Reddit: hometown setting (from the next day's post), daily post pinning, share comment, old posts before and after settling, dark-mode toggle, the feed card switching to "View your calls", and the 7am settle adding points to the season and leaderboard
+- [x] Sound and light motion: lock sound and pop, crowd % tick, results reveal (line draw, outcome sweep, points count-up, win/loss chime), mute toggle, reduced-motion support
+- [ ] Check sound and haptics inside the Reddit iOS and Android apps' webviews

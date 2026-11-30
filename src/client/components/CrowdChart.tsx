@@ -107,6 +107,8 @@ export const CrowdChart = ({
       style={{ height: box.height }}
       role="img"
       aria-label={ariaLabel}
+      // Settled charts draw their line in before the outcome shows.
+      data-settled={outcome ? '' : undefined}
     >
       {outcome ? (
         <g data-part="outcome" data-side={outcome.winningSide}>
@@ -147,6 +149,7 @@ export const CrowdChart = ({
           data-part="series"
           data-emphasis={s.emphasis}
           fill="none"
+          {...(outcome ? { pathLength: 1 } : {})}
           points={polylinePoints(area, range, s.points)}
         />
       ))}

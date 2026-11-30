@@ -110,3 +110,45 @@
 [data-component='crowd-chart'] [data-part='you'][data-side='no'] text {
   fill: var(--color-under);
 }
+
+[data-component='crowd-chart'] [data-part='you'] > circle,
+[data-component='crowd-chart'] [data-part='you'] > image {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hb-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1) 250ms both;
+}
+
+[data-component='crowd-chart'] [data-part='you'] > text {
+  animation: hb-fade 300ms ease-out 500ms both;
+}
+
+[data-component='crowd-chart'][data-settled] [data-part='series'] {
+  stroke-dasharray: 1;
+  animation: hb-draw 900ms ease-in-out both;
+}
+
+[data-component='crowd-chart'] [data-part='outcome'] rect {
+  transform-box: fill-box;
+  animation: hb-sweep 500ms ease-out 850ms both;
+}
+
+[data-component='crowd-chart'] [data-part='outcome'][data-side='yes'] rect {
+  transform-origin: bottom;
+}
+
+[data-component='crowd-chart'] [data-part='outcome'][data-side='no'] rect {
+  transform-origin: top;
+}
+
+[data-component='crowd-chart'] [data-part='outcome'] text {
+  animation: hb-fade 300ms ease-out 1200ms both;
+}
+
+[data-component='crowd-chart'][data-settled] [data-part='you'] > circle,
+[data-component='crowd-chart'][data-settled] [data-part='you'] > image {
+  animation-delay: 1300ms;
+}
+
+[data-component='crowd-chart'][data-settled] [data-part='you'] > text {
+  animation-delay: 1500ms;
+}

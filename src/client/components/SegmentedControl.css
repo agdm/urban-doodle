@@ -25,3 +25,9 @@
   outline: 2px solid var(--color-ink);
   outline-offset: 1px;
 }
+
+[data-component='segmented-control'] button {
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out;
+}

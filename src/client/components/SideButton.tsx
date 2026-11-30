@@ -1,6 +1,7 @@
 import './SideButton.css';
 import { sideLabel, sidePct } from '../../shared/scoring';
 import type { QuestionKind, Side } from '../../shared/types';
+import { useCountUp } from '../hooks/useCountUp';
 
 export type SideButtonProps = {
   kind: QuestionKind;
@@ -19,16 +20,22 @@ export const SideButton = ({
   onSelect,
   selected = false,
   disabled = false,
-}: SideButtonProps) => (
-  <button
-    type="button"
-    data-component="side-button"
-    data-side={side}
-    aria-pressed={selected}
-    disabled={disabled || !onSelect}
-    onClick={onSelect ? () => onSelect(side) : undefined}
-  >
-    <span data-part="label">{sideLabel(kind, side)}</span>{' '}
-    <span data-part="pct">{Math.round(sidePct(yesPct, side))}%</span>
-  </button>
-);
+}: SideButtonProps) => {
+  // Ticks to the new share when the crowd moves (e.g. after your call).
+  const pct = useCountUp(Math.round(sidePct(yesPct, side)), {
+    durationMs: 500,
+  });
+  return (
+    <button
+      type="button"
+      data-component="side-button"
+      data-side={side}
+      aria-pressed={selected}
+      disabled={disabled || !onSelect}
+      onClick={onSelect ? () => onSelect(side) : undefined}
+    >
+      <span data-part="label">{sideLabel(kind, side)}</span>{' '}
+      <span data-part="pct">{pct}%</span>
+    </button>
+  );
+};

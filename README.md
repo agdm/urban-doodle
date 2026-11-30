@@ -14,6 +14,8 @@ Built on [Devvit Web](https://developers.reddit.com/) with React, Hono, Tailwind
 3. **Share it if you like.** On the Call locked screen, **Comment my call** posts your message as a comment on the post.
 4. **Come back for results.** Calls settle at 7am Eastern the morning after the weather. Today's results banner and the Results screen show how you and the crowds did.
 
+**Sound and motion.** Locking a call plays a short "thunk" and pops the check mark; the crowd % ticks to its new value after your call. On Results, the chart draws in, the winning side sweeps open, your points count up and a chime plays (rising for a winning day, soft for a losing one). Sounds are synthesized in the browser (`src/client/sound.ts`, no audio files) and only start after your first tap; the speaker button next to the Highball title mutes them, remembered per browser. The feed card never makes sound, and animations shrink to nothing under the system's reduced-motion setting.
+
 ### Scoring
 
 Your **price** is the crowd's % on your side at the moment you call, from 1 to 99.
@@ -79,6 +81,8 @@ src/
   client/            React app shown in the post
     game.tsx         the expanded game view and its navigation
     splash.tsx       the card shown in the feed (light: one small request)
+    sound.ts         Web Audio UI sounds and the mute setting
+    hooks/           useRemote, useNow, useCountUp (animated numbers)
     screens/         Today, Question, Call locked, Results, Leaderboard, past post
     components/      prop-driven building blocks, each with its own .css
   server/

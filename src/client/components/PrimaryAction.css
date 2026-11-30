@@ -42,3 +42,11 @@
   text-align: center;
   color: var(--color-muted);
 }
+
+[data-component='primary-action'] button {
+  transition: transform 120ms ease-out;
+}
+
+[data-component='primary-action'] button:active:not(:disabled) {
+  transform: scale(0.98);
+}

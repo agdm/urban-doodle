@@ -28,6 +28,15 @@ import {
 import { QuestionScreen } from './screens/QuestionScreen';
 import { ResultsScreen } from './screens/ResultsScreen';
 import { TodayScreen } from './screens/TodayScreen';
+import {
+  buzz,
+  installSoundUnlock,
+  playSound,
+  setSoundEnabled,
+  useSoundEnabled,
+} from './sound';
+
+installSoundUnlock();
 
 const StatusScreen = ({
   message,
@@ -255,6 +264,7 @@ export const App = () => {
   // An earlier day's post opens on a notice until the player chooses to stay.
   const [stayHere, setStayHere] = useState(false);
   const now = useNow();
+  const soundOn = useSoundEnabled();
 
   if (remote.status !== 'ready') return pending(remote, "today's calls", retry);
 
@@ -303,6 +313,8 @@ export const App = () => {
       at: new Date().toISOString(),
     };
     setLocalCalls((prev) => [...prev, call]);
+    playSound('lock');
+    buzz();
     void postCall(questionId, side).then(
       (res) => {
         setLocalCalls((prev) =>
@@ -316,6 +328,7 @@ export const App = () => {
         setLocalCalls((prev) =>
           prev.filter((c) => c.questionId !== questionId)
         );
+        playSound('error');
         showToast("Couldn't save your call. Try again.");
       }
     );
@@ -359,6 +372,13 @@ export const App = () => {
       }}
       onOpenResults={() => setView({ screen: 'results' })}
       onLeaderboard={() => setView({ screen: 'leaderboard' })}
+      sound={{
+        on: soundOn,
+        onToggle: () => {
+          setSoundEnabled(!soundOn);
+          if (!soundOn) playSound('tap');
+        },
+      }}
     />
   );
 };

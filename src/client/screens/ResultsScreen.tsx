@@ -1,5 +1,5 @@
 import './ResultsScreen.css';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { ResultsResponse } from '../../shared/api';
 import { rangeOf } from '../../shared/chartGeometry';
 import { formatScope, formatSettles, formatWeekday } from '../../shared/format';
@@ -13,6 +13,7 @@ import {
   QuestionResultRow,
   ResultHero,
 } from '../components';
+import { playSound } from '../sound';
 
 export type ResultsScreenProps = {
   results: ResultsResponse;
@@ -101,6 +102,15 @@ export const ResultsScreen = ({
         } question.`
       : '';
   const { sharpest } = results;
+
+  // The reveal's sound, timed to the outcome sweeping in on the chart.
+  const played = results.scored.length > 0;
+  const won = tally.points > 0;
+  useEffect(() => {
+    if (!played) return;
+    const id = setTimeout(() => playSound(won ? 'win' : 'loss'), 900);
+    return () => clearTimeout(id);
+  }, [played, won]);
 
   return (
     <main data-screen="results">

@@ -58,3 +58,13 @@
   font-weight: 500;
   opacity: 0.9;
 }
+
+[data-component='call-button'] {
+  transition:
+    transform 120ms ease-out,
+    opacity 200ms ease-out;
+}
+
+[data-component='call-button']:active:not(:disabled) {
+  transform: scale(0.97);
+}
