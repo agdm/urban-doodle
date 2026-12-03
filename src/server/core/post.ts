@@ -10,11 +10,23 @@ const getPost = async (id: string) => {
 
 // `gameDate` is stored on the post (postData) so the game can tell an old
 // daily post from today's; see `postGameDate` in routes/api.ts.
-export const createPost = async (title = 'highball-daily', gameDate?: string) =>
-  await reddit.submitCustomPost({
+//
+// Reddit's spam filter can hold the app account's posts in the mod queue even
+// though the account is a moderator, so the app approves its own post. A
+// failed approval is logged and the post is still returned: it exists, and
+// throwing here would make the daily job post a second one.
+export const createPost = async (title = 'highball-daily', gameDate?: string) => {
+  const post = await reddit.submitCustomPost({
     title,
     ...(gameDate ? { postData: { gameDate } } : {}),
   });
+  try {
+    await post.approve();
+  } catch (error) {
+    console.error(`Could not approve post ${post.id}`, error);
+  }
+  return post;
+};
 
 // The daily job's pins. sticky() with no slot takes the bottom-most free one,
 // so a mod's own pin in the top slot stays put.
