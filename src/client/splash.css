@@ -2,15 +2,18 @@
    Reddit prohibits scrolling inside inline webviews, so the page is locked to
    the post's height and the card never grows past it. Content that doesn't
    fit is dropped by the max-height rules at the end of this file, never
-   scrolled. Don't add overscroll-behavior here: it stops wheel and touch
-   scrolls from passing through to Reddit's feed, which traps the scroll
-   (flagged in app review). */
+   scrolled. Wheel and touch scrolls must pass through to Reddit's feed, so
+   never set overscroll-behavior: none or touch-action: none here: that traps
+   the scroll (flagged in app review). The two gesture rules below are the
+   ones Reddit's scroll-traps guide recommends for inline apps. */
 html,
 body,
 #root {
   height: 100%;
   margin: 0;
   overflow: hidden;
+  overscroll-behavior: auto;
+  touch-action: pan-y;
 }
 
 [data-screen='splash'] {
