@@ -21,6 +21,7 @@ export const ShareCallCard = ({
       <textarea
         id={id}
         value={message}
+        placeholder="Add your take, e.g. why you made this call"
         onChange={(e) => onMessageChange(e.target.value)}
         disabled={status !== 'idle'}
       />

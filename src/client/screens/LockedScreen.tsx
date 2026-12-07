@@ -4,7 +4,6 @@ import type { QuestionResponse } from '../../shared/api';
 import { rangeOf } from '../../shared/chartGeometry';
 import {
   formatCalls,
-  formatChoice,
   formatScope,
   formatSettles,
 } from '../../shared/format';
@@ -47,10 +46,9 @@ export const LockedScreen = ({
   avatarUrl,
 }: LockedScreenProps) => {
   const { question, subreddit } = detail;
-  const choice = formatChoice(question, call.side);
-  const [message, setMessage] = useState(
-    `I'm taking ${choice} in ${question.city.name}.`
-  );
+  // Starts empty: the player writes their own words (Reddit app review
+  // allows top-level call comments only with the player's own message).
+  const [message, setMessage] = useState('');
   const [shareStatus, setShareStatus] = useState<'idle' | 'sharing' | 'shared'>(
     shared ? 'shared' : 'idle'
   );
